@@ -1,80 +1,19 @@
-# Istruzioni per ramtaskman
+> **Nome file** `AGENTS.md`<br>
+> **Percorso completo** `E:\taskman\AGENTS.md`<br>
+> **Percorso relativo alla radice del repository** `AGENTS.md`
 
-## Virtual machines, test runs, and bulk reads
+# Istruzioni per TaskMan
 
-- Before starting, opening, connecting to, or using any virtual machine on Umberto Giacobbi's computer, tell him which VM and why, ask for permission, and wait for his explicit approval. This includes Windows Sandbox.
-- Tell Umberto before starting any test or test suite, including tests triggered by scripts or CI. Say what will run and where. Follow any additional approval requirements in this repository.
-- Tell Umberto before reading ten or more files in a task. Count files across all reads and batches. If the scope grows during the task, notify him before reading the tenth file.
+- Scrivi in italiano nelle conversazioni di lavoro. Mantieni in inglese la documentazione pubblica principale e conserva le traduzioni esistenti.
+- Controlla `git status` prima di modificare file e preserva il lavoro esistente. Leggi le istruzioni e la documentazione dell’app interessata. Avvisa Umberto prima della decima lettura complessiva di file.
+- Avvisa prima di eseguire test o script che li avviano, compresa la CI. Specifica cosa verrà provato e dove. Prima di aprire, avviare, connetterti o usare una VM o Windows Sandbox, spiega lo scopo e aspetta l’approvazione esplicita.
+- Sviluppo e verifiche riguardano Windows e Linux. Per RAM TaskMan il backend macOS rimane sperimentale, non testato e fuori dalla CI.
+- Usa Python, Textual e psutil, con l’interfaccia da terminale e comandi distinti. Mantieni i due progetti installabili insieme e i package names, percorsi e identità MSI indipendenti. Conserva licenza, attribuzioni e provenienza del codice riusato.
+- Campiona fuori dal thread della UI, misura la durata del campione e controlla PID e tempo di avvio prima di attribuire i dati. Rappresenta una misura indisponibile con `None`, `null` o `n/a` secondo il formato. Scarta le letture obsolete e mostra lo stato di copertura. Per screenshot e fixture usa dati sintetici.
+- Usa soltanto metadati autorizzati dei processi. Evita lettura dei contenuti dei file, memoria dei processi, argomenti, variabili d’ambiente e rete. La diagnostica resta di sola lettura.
+- Crea i pacchetti dal sorgente. Usa il certificato di sviluppo VibeWare registrato per gli eseguibili e gli MSI Windows locali. Lascia pubblicazione, push e operazioni esterne all’autorizzazione dell’utente.
+- Mantieni ambienti e cache generati dentro il progetto. Non arrestare o riavviare la sessione, il sistema o l’ambiente grafico.
 
-Scrivi in italiano. Leggi README.md, lessons.md e docs/handoff.md prima di modificare.
-README principale e documentazione pubblica sono in inglese; conserva i README localizzati.
-Controlla `git status` e preserva il lavoro esistente. Non pubblicare, creare remote di
-pubblicazione o inviare contenuti senza richiesta dell'utente.
-
-Per orientarti usa docs/README.md. CONTRIBUTING.md guida i contributori umani;
-THIRD_PARTY_NOTICES.md raccoglie le attribuzioni. docs/handoff.md descrive lo stato
-attuale; docs/history/ conserva la cronologia e non concede autorizzazioni correnti.
-La procedura delle immagini è in docs/images/README.md: solo catture sintetiche.
-
-## Piattaforme verificate
-
-Sviluppo e verifiche del progetto riguardano Linux e Windows. Non abbiamo un Mac
-a disposizione: macOS è sperimentale, non testato né validato dal progetto.
-Non avviare, pianificare o inseguire verifiche native macOS e non includerlo nella
-CI. Il backend e le procedure indicative possono restare per contributori esterni;
-i contratti simulati eseguiti su altri sistemi non attestano il funzionamento su Mac.
-Mantieni questa politica esplicita in tutti i README, nelle pagine di documentazione
-e nell'aiuto dell'app. Cambiala solo su nuova istruzione dell'utente.
-
-## Obiettivo e confini
-
-UI terminale Python/Textual con la stessa struttura visiva di gputaskman di Scott Hanselman,
-dedicata a RAM, PSS, USS e swap su Linux e Windows, con backend macOS sperimentale
-fuori dal perimetro di verifica interno. Conserva LICENSE e docs/upstream.md. Non reintrodurre
-backend GPU, dipendenze NVIDIA o pubblicazione PyPI ereditati. Il backend RAM
-Windows è parte dell'obiettivo; quello macOS resta sperimentale e non validato.
-Non riscrivere la UI in un altro framework. Scomponi le estensioni in cambiamenti piccoli.
-
-## Regole dei dati
-
-1. Non disponibile = None nel modello, null nel JSON, n/a nella UI. Mai zero inventato.
-2. Linux: PSS/USS da smaps_rollup. Windows/macOS: USS da psutil, PSS non disponibile.
-   Non stimarle da RSS. Totali incompleti = None. Commit/pagefile non è USS né swap per processo.
-3. RSS può duplicare pagine condivise. PSS dei processi non equivale a RAM totale usata.
-4. SwapPSS e Swap sono metriche diverse. Non forzare uguaglianze con la swap globale.
-5. Cache e memoria disponibile si sovrappongono: non sommarle come partizioni indipendenti.
-6. Le identità dei processi includono PID e create_time. Verifica l'identità dopo la lettura.
-7. L'aggregazione per eseguibile è un'euristica applicativa esplicitata. Non chiamarla
-   riconoscimento certo di browser, Electron, container o programmi Python.
-8. Nessuna lettura di memoria, cmdline, environ, file privati o rete. Non terminare processi.
-9. Campionamento fuori dal thread UI; misura sample_ms. Non mostrare dati vecchi come attuali
-   dopo un errore. Degrada con una ragione e recupera al campione successivo.
-
-## Verifiche
-
-```bash
-UV_CACHE_DIR="$PWD/.uv-cache" uv run --locked python -m unittest discover -s tests -v
-./run.sh --once
-./run.sh --json
-UV_CACHE_DIR="$PWD/.uv-cache" uv run --locked python tools/capture_screenshots.py
-UV_CACHE_DIR="$PWD/.uv-cache" uv build
-```
-
-Per modifiche UI usa Textual run_test, `await pilot.pause()` prima delle asserzioni,
-verifica 160x48 e 80x24. Esegui solo controlli pertinenti; non aggiungere test per semplici note.
-Non salvare nomi e percorsi dei processi reali nelle fixture o nelle schermate pubblicate.
-CI configurata su Linux e Windows, con Python 3.11, 3.13 e 3.14. Su questo PC è
-stata eseguita solo la suite locale Linux; le prove native Windows sono eseguite
-anche sui runner CI. I test mock non sostituiscono le verifiche hardware:
-documenta cosa è stato davvero eseguito. macOS resta non testato dal progetto.
-
-## Ambiente portatile
-
-Linux avviato da USB e usato su PC differenti. Prima di cambiare accelerazione o storage,
-rileva RAM, GPU e dischi. La cartella del progetto è autorizzata; non spostare cache o dati
-su altri dischi interni senza accordo. Non inserire percorsi assoluti del PC nei file del
-progetto. Usa run.sh per tenere .venv e .uv-cache locali. Ricrea .venv se il percorso cambia.
-L'utente privilegia agenti di coding e API cloud per sviluppo AI; questo monitor non ne richiede.
-
-Non eseguire o programmare logout, reboot, spegnimento, riavvio desktop o arresto del gestore
-grafico. Lascia sempre aperta la sessione dell'utente.
+> **Nome file** `AGENTS.md`<br>
+> **Percorso completo** `E:\taskman\AGENTS.md`<br>
+> **Percorso relativo alla radice del repository** `AGENTS.md`

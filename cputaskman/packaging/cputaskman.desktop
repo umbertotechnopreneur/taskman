@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=CPU taskman
+Comment=Monitor CPU usage and inspect process resources
+Exec=cputaskman
+Icon=utilities-system-monitor
+Terminal=true
+Categories=System;Monitor;

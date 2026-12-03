@@ -31,3 +31,6 @@ recordings/
 
 # Local dependency cache and terminal captures
 .uv-cache/
+
+# Windows folder metadata
+desktop.ini

@@ -1,0 +1,12 @@
+/* Dashboard style adapted from RAM TaskMan and gputaskman, MIT. */
+Screen { layout: vertical; }
+#system { height: auto; border: round $success; padding: 0 1; }
+#history { height: 2; margin: 0 1; }
+#search { height: 1; border: none; padding: 0 1; }
+#procs { height: 1fr; min-height: 4; }
+
+ProcessDetail { background: $surface; }
+ProcessDetail #detail-title { height: auto; border: round $accent; padding: 0 1; }
+ProcessDetail TabbedContent { height: 1fr; }
+ProcessDetail VerticalScroll { padding: 0 1; }
+ProcessDetail Static { width: 1fr; height: auto; }

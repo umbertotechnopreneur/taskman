@@ -17,11 +17,16 @@ concurrency:
 jobs:
   checks:
     uses: ./.github/workflows/ci.yml
+    with:
+      project: ramtaskman
 
   package:
     name: Package (${{ matrix.platform }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: ramtaskman
     strategy:
       fail-fast: false
       matrix:
@@ -33,7 +38,7 @@ jobs:
             platform: windows-x64
             extra: --msi
     env:
-      UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache
+      UV_CACHE_DIR: ${{ github.workspace }}/ramtaskman/.uv-cache
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -81,7 +86,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ramtaskman-${{ matrix.platform }}
-          path: dist/release/*
+          path: ramtaskman/dist/release/*
           if-no-files-found: error
           retention-days: 30
 
@@ -105,4 +110,4 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" release-assets/* --verify-tag \
             --title "ramtaskman $GITHUB_REF_NAME" \
-            --notes-file packaging/RELEASE_NOTES.md
+            --notes-file ramtaskman/packaging/RELEASE_NOTES.md

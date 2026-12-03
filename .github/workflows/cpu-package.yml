@@ -1,0 +1,134 @@
+name: Build CPU taskman packages
+
+on:
+  push:
+    branches: ['**']
+    tags: ['cpu-v*']
+    paths:
+      - 'cputaskman/**'
+      - '.github/workflows/cpu-package.yml'
+      - '.github/workflows/ci.yml'
+  pull_request:
+    paths:
+      - 'cputaskman/**'
+      - '.github/workflows/cpu-package.yml'
+      - '.github/workflows/ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cpu-package-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+    with:
+      project: cputaskman
+
+  package:
+    name: Package CPU taskman (${{ matrix.platform }})
+    needs: checks
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: cputaskman
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows-x64
+            extra: --msi
+          - os: ubuntu-22.04
+            platform: linux-x64
+            extra: --deb
+    env:
+      UV_CACHE_DIR: ${{ github.workspace }}/cputaskman/.uv-cache
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.13'
+      - run: uv sync --locked --group release
+      - name: Verify tag matches source version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: test "$GITHUB_REF_NAME" = "cpu-v$(uv run --locked cputaskman --version)"
+      - name: Install WiX 5
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          dotnet tool install --tool-path "$env:RUNNER_TEMP/wix5" wix --version 5.0.2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "$env:RUNNER_TEMP/wix5" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Build and verify extracted native bundle
+        run: uv run --locked --group release python tools/build_release.py ${{ matrix.extra }}
+      - name: Install and verify Debian package
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          version="$(uv run --locked cputaskman --version)"
+          sudo apt-get install -y "./dist/release/cputaskman_${version}_amd64.deb"
+          trap 'sudo apt-get remove -y cputaskman' EXIT
+          test "$(dpkg-query -W -f='${Version}' cputaskman)" = "$version"
+          test "$(/usr/bin/cputaskman --version)" = "$version"
+      - name: Verify per-user MSI install and removal
+        if: runner.os == 'Windows'
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = uv run --locked cputaskman --version
+          if ($LASTEXITCODE -ne 0) { throw 'Could not read the source version.' }
+          $msi = (Resolve-Path -LiteralPath "dist/release/cputaskman-$version-windows-x64.msi").Path
+          $folder = Join-Path $env:LOCALAPPDATA 'CPU taskman'
+          $executable = Join-Path $folder 'cputaskman.exe'
+          $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'CPU taskman.lnk'
+          [string] $originalUserPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          $originalMachinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+          function Invoke-Msi([string] $Action) {
+            $result = Start-Process msiexec.exe -ArgumentList @($Action, ('"' + $msi + '"'), '/qn', '/norestart') -WindowStyle Hidden -Wait -PassThru
+            if ($result.ExitCode -ne 0) { throw "msiexec $Action failed with exit code $($result.ExitCode)." }
+          }
+          Invoke-Msi '/i'
+          try {
+            $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+            $entries = @($userPath -split ';' | Where-Object { $_ })
+            $added = @($entries | Where-Object { $_.TrimEnd('\') -ieq $folder })
+            $remaining = @($entries | Where-Object { $_.TrimEnd('\') -ine $folder })
+            $originalEntries = @($originalUserPath -split ';' | Where-Object { $_ })
+            if ($added.Count -ne 1 -or ($remaining -join ';') -cne ($originalEntries -join ';')) {
+              throw 'MSI changed unexpected user PATH entries.'
+            }
+            if (!(Test-Path -LiteralPath $shortcut -PathType Leaf)) { throw 'Missing user Start menu shortcut.' }
+            $actual = & $executable --version
+            if ($LASTEXITCODE -ne 0 -or $actual -ne $version) { throw 'Installed version does not match source.' }
+          } finally {
+            Invoke-Msi '/x'
+          }
+          if ((Test-Path -LiteralPath $executable) -or (Test-Path -LiteralPath $shortcut)) {
+            throw 'Uninstall left the executable or shortcut behind.'
+          }
+          [string] $restoredUser = [Environment]::GetEnvironmentVariable('Path', 'User')
+          $restoredMachine = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+          if ($restoredUser.TrimEnd(';') -cne $originalUserPath.TrimEnd(';') -or $restoredMachine -cne $originalMachinePath) {
+            throw 'Uninstall changed PATH.'
+          }
+      - name: Include source distributions and checksums
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          uv build
+          cp dist/*.whl dist/*.tar.gz dist/release/
+          cd dist/release
+          sha256sum *.whl *.tar.gz > source-sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cputaskman-${{ matrix.platform }}
+          path: cputaskman/dist/release/*
+          if-no-files-found: error
+          retention-days: 30

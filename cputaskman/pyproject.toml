@@ -1,0 +1,25 @@
+[project]
+name = "cputaskman"
+version = "0.1.0"
+description = "Terminal process and CPU monitor for Windows and Linux"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+requires-python = ">=3.11"
+dependencies = ["psutil>=7.2.2,<8", "textual>=8.2.8,<9"]
+
+[dependency-groups]
+release = ["pyinstaller==6.22.3"]
+
+[project.scripts]
+cputaskman = "cputaskman.cli:main"
+
+[project.urls]
+Repository = "https://github.com/umbertotechnopreneur/taskman"
+
+[build-system]
+requires = ["uv_build>=0.9.26,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+source-include = ["packaging/*", "tools/*.py", "run.cmd", "run.sh", "uv.lock", "tests/*.py", "AGENTS.md"]

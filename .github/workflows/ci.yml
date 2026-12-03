@@ -4,10 +4,19 @@ on:
     branches: ['**']
   pull_request:
   workflow_call:
+    inputs:
+      project:
+        description: Project to verify
+        type: string
+        default: all
 permissions:
   contents: read
 jobs:
   test:
+    if: inputs.project != 'cputaskman'
+    defaults:
+      run:
+        working-directory: ramtaskman
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
@@ -37,3 +46,51 @@ jobs:
           "import faulthandler, runpy, sys; faulthandler.dump_traceback_later(30, repeat=True); sys.argv = ['ramtaskman', '--json']; runpy.run_module('ramtaskman', run_name='__main__')"
       - run: uv build
       - run: uv run --locked --python ${{ matrix.python }} python tools/verify_distribution.py
+
+  cpu-test:
+    if: inputs.project != 'ramtaskman'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: cputaskman
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13", "3.14"]
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked --python ${{ matrix.python }}
+      - run: uv run --locked --python ${{ matrix.python }} python -m unittest discover -s tests -v
+      - name: Verify native CLI reports
+        timeout-minutes: 2
+        env:
+          PYTHONIOENCODING: utf-8
+        shell: bash
+        run: |
+          uv run --locked --python ${{ matrix.python }} python - <<'PY'
+          import json
+          import subprocess
+          import sys
+
+          def run(option):
+              result = subprocess.run(
+                  [sys.executable, "-m", "cputaskman", option, "--interval", "0.2"],
+                  check=True, capture_output=True, encoding="utf-8", timeout=45,
+              )
+              return result.stdout
+
+          assert "CPU" in run("--once")
+          assert json.loads(run("--json"))["processes"]
+          PY
+      - run: uv build
+      - name: Verify the installed wheel
+        shell: bash
+        run: |
+          set -- dist/cputaskman-*.whl
+          uv run --no-project --isolated --python ${{ matrix.python }} --with "$1" python -c 'from importlib.resources import files; assert files("cputaskman").joinpath("app.tcss").is_file()'
+          uv run --no-project --isolated --python ${{ matrix.python }} --with "$1" cputaskman --version

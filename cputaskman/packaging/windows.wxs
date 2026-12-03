@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="CPU taskman $(Version) (per-user)" Manufacturer="Umberto Giacobbi" Version="$(Version)"
+           UpgradeCode="C04F9A32-C649-4AD0-8B96-C415E9C17179" Scope="perUser">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of CPU taskman is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Property Id="LIMITUI" Value="1" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="INSTALLFOLDER" Name="CPU taskman" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <Feature Id="Main" Title="CPU taskman">
+      <Files Include="$(BundleDir)\**" Directory="INSTALLFOLDER" />
+      <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder" Guid="*">
+        <Shortcut Id="CpuTaskManShortcut" Name="CPU taskman"
+                  Target="[INSTALLFOLDER]cputaskman.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\CpuTaskMan" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+      <Component Id="CommandPath" Directory="INSTALLFOLDER" Guid="*">
+        <Environment Id="CpuTaskManPath" Name="PATH" Action="set" Part="last" Value="[INSTALLFOLDER]" System="no" />
+        <RegistryValue Root="HKCU" Key="Software\CpuTaskMan" Name="CommandPath" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </Feature>
+  </Package>
+</Wix>
