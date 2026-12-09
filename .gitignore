@@ -31,6 +31,7 @@ recordings/
 
 # Local dependency cache and terminal captures
 .uv-cache/
+.wix/
 
 # Windows folder metadata
 desktop.ini

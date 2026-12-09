@@ -3,6 +3,6 @@ Type=Application
 Name=CPU taskman
 Comment=Monitor CPU usage and inspect process resources
 Exec=cputaskman
-Icon=utilities-system-monitor
+Icon=cputaskman
 Terminal=true
 Categories=System;Monitor;

@@ -21,6 +21,7 @@ Omit `--msi` to build the ZIP alone. The packaging command uses the registered
 VibeWare development signer for the executable and MSI when the kit is configured.
 The MSI installs for the current user in `%LOCALAPPDATA%\CPU taskman` with a Start
 menu shortcut and a user `PATH` entry. Launch `cputaskman` in a fresh terminal.
+Double-click the MSI to start installation. A progress window shows the installation status and confirms success.
 For unattended installation, pass `/qn /norestart` to `msiexec /i <path-to-msi>`.
 
 For the portable ZIP, extract the whole archive and run `.\cputaskman.exe` in

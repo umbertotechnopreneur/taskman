@@ -4,6 +4,8 @@
 
 # CPU taskman
 
+![CPU TaskMan application icon](assets/cputaskman-256.png)
+
 See which processes are using the CPU on Windows and Linux. Sort by current CPU use, resident memory, or name, then open a process to inspect its files, handles, and windows where the operating system provides them.
 
 The dashboard shows system CPU use and a recent trend. The process table shows CPU percentage, resident RAM (RSS), thread count, and accumulated CPU time. A CPU reading of 100% represents all logical CPUs combined. Current CPU use needs two samples, so the first reading appears as `n/a`. Unavailable values are `n/a` on screen and `null` in JSON.

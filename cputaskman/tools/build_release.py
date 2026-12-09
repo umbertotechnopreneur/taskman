@@ -74,6 +74,7 @@ def stage_notices(bundle: Path) -> None:
     for name in ('LICENSE', 'THIRD_PARTY_NOTICES.md'):
         shutil.copyfile(ROOT / name, bundle / name)
     shutil.copyfile(ROOT / 'packaging/PORTABLE.md', bundle / 'START_HERE.md')
+    shutil.copyfile(ROOT / 'assets/cputaskman.png', bundle / 'cputaskman.png')
 
     notices = bundle / 'licenses'
     notices.mkdir()
@@ -125,6 +126,9 @@ def package_deb(bundle: Path, output: Path, version: str) -> None:
         desktop = stage / 'usr/share/applications'
         desktop.mkdir(parents=True)
         shutil.copyfile(ROOT / 'packaging/cputaskman.desktop', desktop / 'cputaskman.desktop')
+        icons = stage / 'usr/share/icons/hicolor/256x256/apps'
+        icons.mkdir(parents=True)
+        shutil.copyfile(ROOT / 'assets/cputaskman-256.png', icons / 'cputaskman.png')
         docs = stage / 'usr/share/doc' / APP
         docs.mkdir(parents=True)
         shutil.copyfile(ROOT / 'LICENSE', docs / 'copyright')
@@ -152,7 +156,8 @@ def package_deb(bundle: Path, output: Path, version: str) -> None:
 def native_bundle(work: Path, system: str) -> tuple[Path, Path, Path | None]:
     env = os.environ | {'PYINSTALLER_CONFIG_DIR': str(work / 'cache')}
     css = ROOT / 'src/cputaskman/app.tcss'
-    run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--onedir', '--noupx',
+    icon_args = ['--icon', ROOT / 'assets/cputaskman.ico'] if system == 'windows' else []
+    run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--onedir', '--noupx', *icon_args,
          '--name', APP, '--distpath', work / 'dist', '--workpath', work / 'work', '--specpath', work,
          '--paths', ROOT / 'src', '--add-data', f'{css}:{APP}', '--collect-all', 'textual',
          ROOT / 'tools/release_entry.py'], cwd=ROOT, env=env)
@@ -190,7 +195,12 @@ def build() -> None:
         built = [archive]
         if args.msi:
             msi = work / f'{APP}-{version}-windows-x64.msi'
-            run(['wix', 'build', '-arch', 'x64', '-d', f'Version={version}', '-d', f'BundleDir={bundle}',
+            ui_extension = 'WixToolset.UI.wixext/5.0.2'
+            local_extension = ROOT / '.wix/extensions' / ui_extension / 'wixext5/WixToolset.UI.wixext.dll'
+            if local_extension.is_file():
+                ui_extension = local_extension
+            run(['wix', 'build', '-ext', ui_extension, '-arch', 'x64', '-d', f'Version={version}', '-d', f'BundleDir={bundle}',
+                 '-d', f'IconFile={ROOT / "assets/cputaskman.ico"}',
                  '-pdb', msi.with_suffix('.wixpdb'), '-o', msi, ROOT / 'packaging/windows.wxs'], cwd=ROOT)
             sign(signer, msi)
             built.append(msi)

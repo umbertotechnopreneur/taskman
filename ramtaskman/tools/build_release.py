@@ -179,7 +179,9 @@ def build():
         smoke(Path(directory) / 'ramtaskman' / executable.name, version)
     if args.msi:
         msi = output / f'ramtaskman-{version}-windows-x64.msi'
-        run(['wix', 'build', '-arch', 'x64', '-d', f'Version={version}',
+        ui_extension = 'WixToolset.UI.wixext/5.0.2'
+        run(['wix', 'extension', 'add', ui_extension], cwd=ROOT)
+        run(['wix', 'build', '-ext', ui_extension, '-arch', 'x64', '-d', f'Version={version}',
              '-d', f'BundleDir={bundle.resolve()}',
              '-d', f'IconFile={(ROOT / "assets/ramtaskman.ico").resolve()}',
              '-pdb', work / msi.with_suffix('.wixpdb').name, '-o', msi,

@@ -16,6 +16,13 @@ Each directory includes its own source, dependencies, tests and packaging comman
 - [RAM TaskMan packages](ramtaskman/packaging/PORTABLE.md)
 - [CPU taskman packages](cputaskman/packaging/PORTABLE.md)
 
+## Combined installers
+
+The [TaskMan suite](packaging/README.md) installs CPU TaskMan and RAM TaskMan
+together through one Windows x64 MSI or one Debian amd64 package. Both apps keep
+their own commands. Build Windows packages on Windows and Debian packages on the
+owner's separate Linux machine.
+
 Both apps use the MIT license. Their folders include the original notices and third-party attributions.
 
 > **File name** `README.md`<br>

@@ -25,8 +25,9 @@ development signing kit is configured.
 
 The x64 MSI installs for the current user under
 `%LOCALAPPDATA%\Ram Taskman`. It adds a Start menu shortcut and updates the user
-`PATH`. Open a new terminal from the Start menu after installation. Double-click
-the MSI to use the basic Windows Installer progress window. To install silently,
+`PATH`. Open a new terminal from the Start menu after installation.
+Double-click the MSI to start installation. A progress window shows the installation
+status and confirms success. To install silently,
 run this from a regular PowerShell session:
 
 ```powershell

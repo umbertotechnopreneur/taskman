@@ -4,8 +4,42 @@
            UpgradeCode="C04F9A32-C649-4AD0-8B96-C415E9C17179" Scope="perUser">
     <MajorUpgrade DowngradeErrorMessage="A newer version of CPU taskman is already installed." />
     <MediaTemplate EmbedCab="yes" />
-    <Property Id="LIMITUI" Value="1" />
     <Property Id="ARPNOMODIFY" Value="1" />
+    <Icon Id="CpuTaskman.ico" SourceFile="$(IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="CpuTaskman.ico" />
+    <UI>
+      <TextStyle Id="TaskmanUIFont" FaceName="Segoe UI" Size="9" />
+      <Property Id="DefaultUIFont" Value="TaskmanUIFont" />
+      <UIRef Id="WixUI_Common" />
+      <DialogRef Id="CancelDlg" />
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="UserExit" />
+
+      <Dialog Id="TaskmanProgress" Width="270" Height="94" Title="[ProductName]" Modeless="yes">
+        <Control Id="Status" Type="Text" X="16" Y="14" Width="238" Height="16" Text="Operazione in corso..." />
+        <Control Id="Progress" Type="ProgressBar" X="16" Y="37" Width="238" Height="11" ProgressBlocks="yes">
+          <Subscribe Event="SetProgress" Attribute="Progress" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="198" Y="61" Width="56" Height="18" Cancel="yes" Text="Annulla">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="TaskmanInstalled" Width="270" Height="82" Title="[ProductName]">
+        <Control Id="Message" Type="Text" X="16" Y="16" Width="238" Height="18" Text="Programma installato con successo" />
+        <Control Id="Close" Type="PushButton" X="198" Y="49" Width="56" Height="18" Default="yes" Cancel="yes" Text="OK">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+      </Dialog>
+
+      <InstallUISequence>
+        <Show Dialog="TaskmanProgress" Before="ExecuteAction" />
+        <Show Dialog="TaskmanInstalled" OnExit="success" Condition="NOT Installed" />
+      </InstallUISequence>
+    </UI>
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="INSTALLFOLDER" Name="CPU taskman" />
     </StandardDirectory>
@@ -14,7 +48,7 @@
       <Files Include="$(BundleDir)\**" Directory="INSTALLFOLDER" />
       <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder" Guid="*">
         <Shortcut Id="CpuTaskManShortcut" Name="CPU taskman"
-                  Target="[INSTALLFOLDER]cputaskman.exe" WorkingDirectory="INSTALLFOLDER" />
+                  Target="[INSTALLFOLDER]cputaskman.exe" WorkingDirectory="INSTALLFOLDER" Icon="CpuTaskman.ico" />
         <RegistryValue Root="HKCU" Key="Software\CpuTaskMan" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
       </Component>
       <Component Id="CommandPath" Directory="INSTALLFOLDER" Guid="*">
