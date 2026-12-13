@@ -20,7 +20,7 @@ from package_debian import package_deb
 
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.1.1'
+VERSION = '0.1.2'
 APPS = ('cputaskman', 'ramtaskman')
 
 
@@ -53,6 +53,7 @@ def build() -> None:
     parser.add_argument('--ram-python', default=sys.executable, help='Python with RAM TaskMan release dependencies')
     parser.add_argument('--wix', default='wix', help='path to the installed WiX 5 command')
     parser.add_argument('--wix-ui-extension', type=Path, help='path to an installed WiX UI extension DLL')
+    parser.add_argument('--unsigned', action='store_true', help='allow MSI packaging without a development signing kit')
     args = parser.parse_args()
     if platform.machine().lower() not in ('amd64', 'x86_64'):
         parser.error('TaskMan installers require native x64 builds')
@@ -82,7 +83,7 @@ def build() -> None:
     cpu_builder = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(cpu_builder)
     signer = cpu_builder.development_signer()
-    if args.msi and signer is None:
+    if args.msi and signer is None and not args.unsigned:
         parser.error('Configure the registered VibeWare development signing kit before building the local MSI')
 
     versions = {

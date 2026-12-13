@@ -3,6 +3,15 @@
 > Development and verification: Linux and Windows. macOS is experimental,
 > untested and unvalidated by the project because we have no Mac available.
 
+## 0.1.2 — December 13, 2026
+
+- Moved RAM TaskMan into the TaskMan repository alongside experimental CPU
+  TaskMan. The `ramtaskman` command and standalone packages remain available.
+- Added an optional combined Windows x64 MSI and Debian amd64 package. Each
+  suite installer includes both separate terminal commands.
+- Reworked the project README and gallery and updated the documentation links
+  for the new repository layout.
+
 ## 0.1.1
 
 - Added a Windows x64 MSI for the current user, with a Start menu shortcut and

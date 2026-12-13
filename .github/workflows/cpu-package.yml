@@ -65,6 +65,8 @@ jobs:
           dotnet tool install --tool-path "$env:RUNNER_TEMP/wix5" wix --version 5.0.2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "$env:RUNNER_TEMP/wix5" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & "$env:RUNNER_TEMP/wix5/wix.exe" extension add WixToolset.UI.wixext/5.0.2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build and verify extracted native bundle
         run: uv run --locked --group release python tools/build_release.py ${{ matrix.extra }}
       - name: Install and verify Debian package

@@ -18,7 +18,7 @@ jobs:
   checks:
     uses: ./.github/workflows/ci.yml
     with:
-      project: ramtaskman
+      project: ${{ (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/codex/release-') || github.event_name == 'workflow_dispatch') && 'all' || 'ramtaskman' }}
 
   package:
     name: Package (${{ matrix.platform }})
@@ -90,9 +90,101 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  suite:
+    name: Package TaskMan suite (${{ matrix.platform }})
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/codex/release-') || github.event_name == 'workflow_dispatch'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows-x64
+          - os: ubuntu-22.04
+            platform: linux-x64
+    env:
+      UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.13'
+      - run: uv sync --project cputaskman --locked --group release
+      - run: uv sync --project ramtaskman --locked --group release
+      - name: Check suite version matches RAM TaskMan
+        run: uv run --project ramtaskman --locked python -B -c "import sys; sys.path.insert(0, 'tools'); from build_release import VERSION; from ramtaskman import __version__; assert VERSION == __version__"
+      - name: Build and verify Windows suite
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $wix = "$env:RUNNER_TEMP/wix5/wix.exe"
+          dotnet tool install --tool-path "$env:RUNNER_TEMP/wix5" wix --version 5.0.2
+          Push-Location cputaskman
+          try { & $wix extension add WixToolset.UI.wixext/5.0.2 } finally { Pop-Location }
+          cputaskman/.venv/Scripts/python.exe -B tools/build_release.py --msi --unsigned --wix $wix `
+            --cpu-python cputaskman/.venv/Scripts/python.exe --ram-python ramtaskman/.venv/Scripts/python.exe
+          $msi = Get-ChildItem dist/release/taskman-*-windows-x64.msi | Select-Object -ExpandProperty FullName
+          if (!$msi) { throw 'Missing TaskMan suite MSI.' }
+          function Invoke-SuiteMsi([string] $action) {
+            $result = Start-Process msiexec.exe -ArgumentList @($action, ('"' + $msi + '"'), '/qn', '/norestart') -WindowStyle Hidden -Wait -PassThru
+            if ($result.ExitCode -ne 0) { throw "msiexec $action failed with exit code $($result.ExitCode)." }
+          }
+          $install = Join-Path $env:LOCALAPPDATA 'Programs/TaskMan'
+          $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'TaskMan'
+          [string] $originalPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          Invoke-SuiteMsi '/i'
+          try {
+            $userPath = [Environment]::GetEnvironmentVariable('Path', 'User').Split(';').TrimEnd('\')
+            foreach ($app in @('cputaskman', 'ramtaskman')) {
+              $appFolder = Join-Path $install $app
+              if ($userPath -notcontains $appFolder) { throw "$app is missing from the user PATH." }
+              $expected = & "$app/.venv/Scripts/$app.exe" --version
+              $actual = & (Join-Path $appFolder "$app.exe") --version
+              if ($actual -ne $expected) { throw "$app installed version differs from source." }
+            }
+            foreach ($shortcut in @('CPU TaskMan.lnk', 'RAM TaskMan.lnk')) {
+              if (!(Test-Path -LiteralPath (Join-Path $menu $shortcut))) { throw "Missing $shortcut." }
+            }
+          } finally {
+            Invoke-SuiteMsi '/x'
+          }
+          [string] $restoredPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if ($restoredPath.TrimEnd(';') -cne $originalPath.TrimEnd(';') -or (Test-Path $install) -or (Test-Path $menu)) {
+            throw 'Suite uninstall left files, shortcuts or PATH changes behind.'
+          }
+      - name: Build and verify Debian suite
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          cputaskman/.venv/bin/python -B tools/build_release.py --deb \
+            --cpu-python cputaskman/.venv/bin/python --ram-python ramtaskman/.venv/bin/python
+          package=(dist/release/taskman_*_amd64.deb)
+          version=$(dpkg-deb -f "${package[0]}" Version)
+          sudo apt-get install -y "./${package[0]}"
+          trap 'sudo apt-get remove -y taskman' EXIT
+          test "$(dpkg-query -W -f='${Version}' taskman)" = "$version"
+          for app in cputaskman ramtaskman; do
+            test "$(/usr/bin/"$app" --version)" = "$("$app/.venv/bin/$app" --version)"
+          done
+          test "$(/usr/bin/rtm --version)" = "$(ramtaskman/.venv/bin/ramtaskman --version)"
+          sudo apt-get remove -y taskman
+          trap - EXIT
+          test ! -e /opt/taskman/cputaskman/cputaskman
+          test ! -e /opt/taskman/ramtaskman/ramtaskman
+          test ! -L /usr/bin/rtm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taskman-suite-${{ matrix.platform }}
+          path: dist/release/*
+          if-no-files-found: error
+          retention-days: 30
+
   publish:
     name: Publish verified release
-    needs: [checks, package]
+    needs: [checks, package, suite]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -101,13 +193,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: ramtaskman-*
+          pattern: '{ramtaskman,taskman-suite}-*'
           path: release-assets
           merge-multiple: true
       - name: Publish release assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          title=$(sed -n '1s/^# //p' ramtaskman/packaging/RELEASE_NOTES.md)
           gh release create "$GITHUB_REF_NAME" release-assets/* --verify-tag \
-            --title "ramtaskman $GITHUB_REF_NAME" \
+            --title "$title" \
             --notes-file ramtaskman/packaging/RELEASE_NOTES.md

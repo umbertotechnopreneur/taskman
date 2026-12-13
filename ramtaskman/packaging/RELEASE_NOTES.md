@@ -1,47 +1,32 @@
-**ramtaskman 0.1.1** adds a per-user Windows installer. The Linux and Windows
-packages include Python and the app dependencies. No .NET installation is needed.
-Native packages target x64.
+# TaskMan 0.1.2 — Release 13 dicembre
 
-## Monitoring fixes
+December 13, 2026. This release follows [RAM TaskMan 0.1.1](https://github.com/umbertotechnopreneur/taskman/releases/tag/v0.1.1).
 
-- After a sampling error, the inspector clears the previous selection and the
-  dashboard shows the error until the next successful sample.
-- With `--measurement-backoff`, an unavailable USS reading no longer counts as a
-  permission denial. Repeatedly denied or slow reads still trigger a delay.
-- Sorting by memory evaluates each row's value once. Measured values run from
-  largest to smallest, with zero-byte readings ahead of `n/a`.
+RAM TaskMan is now part of the TaskMan repository and remains its main project.
+The standalone `ramtaskman` command is available in all the same package formats.
+The optional TaskMan suite adds experimental CPU TaskMan 0.1.0, which shows
+CPU usage by process and provides on-demand process details where the operating
+system makes them available. Each app has a separate command.
 
 ## Downloads
 
-- **Windows x64 ZIP.** Extract the full folder and run `ramtaskman.exe` in
-  Windows Terminal. The executable is unsigned.
-- **Windows x64 MSI.** Installs for the current user under
-  `%LOCALAPPDATA%\Ram Taskman`, adds a Start menu shortcut and updates the user
-  `PATH`. Open a new terminal after installing. The MSI is unsigned. Remove any
-  earlier per-machine CI build before installing this package. For a silent
-  install, run `msiexec /i ramtaskman-0.1.1-windows-x64.msi /qn /norestart`.
-- **Linux x64 ZIP.** Extract the full folder and run `./ramtaskman`. Requires
-  glibc 2.35+ (Debian 12+ or Ubuntu 22.04+). Use `chmod +x ramtaskman` if your
-  extractor drops executable permissions.
-- **Debian amd64.** Run `sudo apt install ./ramtaskman_0.1.1_amd64.deb`, then
-  `ramtaskman` or `rtm`.
+| Use | Windows x64 | Linux x64 |
+| --- | --- | --- |
+| RAM TaskMan only | `ramtaskman-0.1.2-windows-x64.msi` or portable ZIP | `ramtaskman_0.1.2_amd64.deb` or portable ZIP |
+| Both apps | `taskman-0.1.2-windows-x64.msi` | `taskman_0.1.2_amd64.deb` |
 
-The native packages include `START_HERE.md` and the Windows screenshots.
+The Windows MSIs install for the current user and add Start menu shortcuts and
+terminal commands to the user `PATH`. Open a new terminal after installation.
+The Windows packages built in GitHub Actions are unsigned. Linux bundles require
+glibc 2.35 or later. The suite DEB replaces separate TaskMan app packages through
+apt. Native packages include Python and dependencies. SHA-256 checksums and the
+RAM TaskMan source distributions are provided with the downloads.
 
-Use `--language en` for English. Includes ten languages, system RAM/history,
-application grouping, RSS/PSS/USS where available, regions, A/B comparison and
-offline captures. Enter a RAM price with `--ram-price` to see each app's share
-of hardware cost. There is no automatic price feed.
+The repository README now includes a gallery and links for both apps. Since the
+0.1.1 baseline, [PR #6](https://github.com/umbertotechnopreneur/taskman/pull/6)
+and [PR #7](https://github.com/umbertotechnopreneur/taskman/pull/7) updated CI
+artifact retention and cleanup.
 
-All archives include Python/dependency notices and original MIT credits. Thank
-you to Scott Hanselman and GPU Taskman for the original UI and inspiration.
-[VibeWare manifesto](https://umbertogiacobbi.biz/vibeware/manifesto).
-
-The release workflow runs the Linux/Windows test matrix, verifies the extracted
-ZIPs, checks the installed Debian package, and verifies installation, user `PATH`,
-the Start menu shortcut and removal of the Windows MSI.
-This version is experimental; missing readings appear as `n/a`. macOS
-remains experimental, untested and unvalidated, with no package or CI job.
-
-Per-file SHA-256 checksums accompany the downloads. Source wheel and source
-archive are also attached for contributors.
+The release workflow gates publication on Windows and Linux tests and native
+package checks. The RAM TaskMan macOS backend remains experimental and outside
+the project's test matrix.

@@ -2,12 +2,12 @@
 
 The TaskMan suite installs CPU TaskMan and RAM TaskMan together. Both apps keep
 their own terminal commands, application files, licenses and third-party notices.
-Suite version 0.1.1 includes CPU TaskMan 0.1.0 and RAM TaskMan 0.1.1.
+Suite version 0.1.2 includes experimental CPU TaskMan 0.1.0 and RAM TaskMan 0.1.2.
 
 | Platform | Installer | Installed commands |
 | --- | --- | --- |
-| Windows x64 | `dist/release/taskman-0.1.1-windows-x64.msi` | `cputaskman`, `ramtaskman` |
-| Debian 12+ or Ubuntu 22.04+ amd64 | `dist/release/taskman_0.1.1_amd64.deb` | `cputaskman`, `ramtaskman`, `rtm` |
+| Windows x64 | `dist/release/taskman-0.1.2-windows-x64.msi` | `cputaskman`, `ramtaskman` |
+| Debian 12+ or Ubuntu 22.04+ amd64 | `dist/release/taskman_0.1.2_amd64.deb` | `cputaskman`, `ramtaskman`, `rtm` |
 
 Each installer includes Python and the app dependencies. End users can run the
 apps immediately after installation. A file with the same name and an added
@@ -20,7 +20,7 @@ window shows the suite name, version and installation scope. For silent
 installation, run the following command from a regular PowerShell session.
 
 ```powershell
-msiexec /i .\taskman-0.1.1-windows-x64.msi /qn /norestart
+msiexec /i .\taskman-0.1.2-windows-x64.msi /qn /norestart
 ```
 
 The suite installs under `%LOCALAPPDATA%\Programs\TaskMan`, with separate
@@ -38,7 +38,7 @@ Install the package on Debian 12+ or Ubuntu 22.04+ amd64 with the following
 command.
 
 ```bash
-sudo apt install ./taskman_0.1.1_amd64.deb
+sudo apt install ./taskman_0.1.2_amd64.deb
 cputaskman
 ramtaskman
 ```
@@ -52,9 +52,8 @@ The suite declares `Conflicts` and `Replaces` for the separate `cputaskman` and
 those packages when installing the suite. Review apt's proposed changes before
 confirming installation. Remove the suite with `sudo apt remove taskman`.
 
-The Linux bundles require glibc 2.35 or newer. This suite's Linux build has not
-yet been run and must be built and verified on the owner's separate Linux
-machine.
+The Linux bundles require glibc 2.35 or newer. GitHub Actions builds and verifies
+the Debian installer on its Linux runner.
 
 ## Terminal appearance
 
