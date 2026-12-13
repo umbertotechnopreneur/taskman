@@ -1,5 +1,8 @@
 # CPU taskman
 
+> [!WARNING]
+> CPU TaskMan is an experiment and will likely be deprecated. Avoid adopting it for regular use. [RAM TaskMan](../ramtaskman/README.md) is the focus of this repository.
+
 ![CPU TaskMan application icon](assets/cputaskman-256.png)
 
 See which processes are using the CPU on Windows and Linux. Sort by current CPU use, resident memory, or name, then open a process to inspect its files, handles, and windows where the operating system provides them.
