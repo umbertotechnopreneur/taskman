@@ -9,7 +9,7 @@ RAM TaskMan is a terminal memory monitor for Windows and Linux, by [Umberto Giac
 [![Platforms: Windows and Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-2463a3)][ram-packages]
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](#credits-and-license)
 
-[See it in action](#see-it-in-action) · [Install or run from source](#install-or-run-from-source) · [Browse releases][releases] · [Visit our site][project-site]
+[See it in action](#see-it-in-action) · [Install or run from source](#install-or-run-from-source) · [Browse releases][releases] · [Read the launch announcement][launch-news] · [Visit our site][project-site]
 
 > [!NOTE]
 > [CPU TaskMan](cputaskman/README.md) is an experiment and will likely be deprecated. Avoid adopting it for regular use.
@@ -60,6 +60,7 @@ I built TaskMan with AI assistance. I choose what it should do, guide the implem
 [Umberto Giacobbi]: https://umbertogiacobbi.biz/?utm_source=github&utm_medium=readme&utm_campaign=taskman&utm_content=byline
 [studio-site]: https://umbertogiacobbi.biz/?utm_source=github&utm_medium=readme&utm_campaign=taskman&utm_content=vibeware_footer
 [project-site]: https://umbertogiacobbi.biz/ramtaskman/?utm_source=github&utm_medium=readme&utm_campaign=taskman&utm_content=product_page
+[launch-news]: https://umbertogiacobbi.biz/news/ram-taskman-release/?utm_source=github&utm_medium=readme&utm_campaign=taskman&utm_content=taskman_root_launch_news
 [manifesto]: https://umbertogiacobbi.biz/vibeware/manifesto/?utm_source=github&utm_medium=readme&utm_campaign=taskman&utm_content=manifesto
 [terms]: https://umbertogiacobbi.biz/terms/?utm_source=github&utm_medium=readme&utm_campaign=taskman&utm_content=terms
 [privacy]: https://umbertogiacobbi.biz/privacy/?utm_source=github&utm_medium=readme&utm_campaign=taskman&utm_content=privacy
