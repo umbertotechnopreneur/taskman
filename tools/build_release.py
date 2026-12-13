@@ -65,8 +65,9 @@ def build() -> None:
         parser.error('WiX 5 is required. Supply its installed command with --wix.')
     if args.deb and not shutil.which('dpkg-deb'):
         parser.error('dpkg-deb is required to build the Debian package')
+    # Preserve .venv/bin/python symlinks so the interpreter finds its pyvenv.cfg.
     interpreters = [
-        str(Path(shutil.which(python) or python).resolve())
+        os.path.abspath(shutil.which(python) or python)
         for python in (args.cpu_python, args.ram_python)
     ]
     for python in interpreters:
