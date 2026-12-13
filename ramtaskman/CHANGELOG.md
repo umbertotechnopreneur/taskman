@@ -1,7 +1,3 @@
-> **File name** `CHANGELOG.md`<br>
-> **Full path** `E:\taskman\ramtaskman\CHANGELOG.md`<br>
-> **Relative to the repository root** `ramtaskman/CHANGELOG.md`
-
 # Changelog
 
 > Development and verification: Linux and Windows. macOS is experimental,
@@ -65,7 +61,3 @@
 
 The README and development plan record measurement, compatibility and verification
 status and limitations. Version 0.1.0 is experimental.
-
-> **File name** `CHANGELOG.md`<br>
-> **Full path** `E:\taskman\ramtaskman\CHANGELOG.md`<br>
-> **Relative to the repository root** `ramtaskman/CHANGELOG.md`

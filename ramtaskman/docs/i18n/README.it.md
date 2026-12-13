@@ -1,7 +1,3 @@
-> **Nome file** `README.it.md`<br>
-> **Percorso completo** `E:\taskman\ramtaskman\docs\i18n\README.it.md`<br>
-> **Percorso relativo alla radice del repository** `ramtaskman/docs/i18n/README.it.md`
-
 # ramtaskman
 
 Quanta RAM usa un’applicazione? Su **Windows e Linux**, ramtaskman mostra la memoria
@@ -96,7 +92,3 @@ prestazioni e sicurezza. Sono benvenute le correzioni alle traduzioni assistite 
   <strong>VibeWare</strong><br>
   <em>Human intent, AI execution, and plenty of tokens</em>
 </p>
-
-> **Nome file** `README.it.md`<br>
-> **Percorso completo** `E:\taskman\ramtaskman\docs\i18n\README.it.md`<br>
-> **Percorso relativo alla radice del repository** `ramtaskman/docs/i18n/README.it.md`

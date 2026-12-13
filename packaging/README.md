@@ -1,7 +1,3 @@
-> **File name** `README.md`<br>
-> **Full path** `E:\taskman\packaging\README.md`<br>
-> **Path relative to the repository root** `packaging/README.md`
-
 # TaskMan combined installers
 
 The TaskMan suite installs CPU TaskMan and RAM TaskMan together. Both apps keep
@@ -120,7 +116,3 @@ cputaskman/.venv/bin/python -B tools/build_release.py --deb \
 
 The build writes the installer and checksum to `dist/release/`. Linux builds
 produce the Debian package. Windows builds produce the MSI.
-
-> **File name** `README.md`<br>
-> **Full path** `E:\taskman\packaging\README.md`<br>
-> **Path relative to the repository root** `packaging/README.md`

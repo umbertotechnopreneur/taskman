@@ -1,7 +1,3 @@
-> **Nome file** `AGENTS.md`<br>
-> **Percorso completo** `E:\taskman\ramtaskman\AGENTS.md`<br>
-> **Percorso relativo alla radice del repository taskman** `ramtaskman/AGENTS.md`
-
 # Istruzioni per ramtaskman
 
 ## Virtual machines, test runs, and bulk reads
@@ -86,7 +82,3 @@ grafico. Lascia sempre aperta la sessione dell'utente.
 ## Firma di sviluppo su Windows
 
 - Per le build di sviluppo Windows firma l'eseguibile e l'MSI, quando richiesto, con il certificato condiviso VibeWare `CN=Umberto Giacobbi`. Riusa il kit **VibeWare Development Signing** sul Desktop e il comando di packaging del progetto. Per la distribuzione pubblica segui le procedure di rilascio già previste.
-
-> **Nome file** `AGENTS.md`<br>
-> **Percorso completo** `E:\taskman\ramtaskman\AGENTS.md`<br>
-> **Percorso relativo alla radice del repository taskman** `ramtaskman/AGENTS.md`

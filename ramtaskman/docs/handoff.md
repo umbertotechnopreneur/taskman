@@ -1,7 +1,3 @@
-> **Nome file** `handoff.md`<br>
-> **Percorso completo** `E:\taskman\ramtaskman\docs\handoff.md`<br>
-> **Percorso relativo** alla radice del repository `ramtaskman/docs/handoff.md`
-
 # Passaggio da Linux a Windows
 
 Aggiornato per il candidato 0.1.1. Il progetto sviluppa e verifica su Linux e
@@ -78,7 +74,3 @@ sintetici per materiali destinati alla condivisione.
   [lezioni](../lessons.md) conservano i contratti tecnici e l’[archivio
   iniziale](history/2026-11-16.md) conserva i checkpoint storici. Il verbale
   Linux precedente è consultabile anche nella cronologia Git di questo file.
-
-> **Nome file** `handoff.md`<br>
-> **Percorso completo** `E:\taskman\ramtaskman\docs\handoff.md`<br>
-> **Percorso relativo** alla radice del repository `ramtaskman/docs/handoff.md`

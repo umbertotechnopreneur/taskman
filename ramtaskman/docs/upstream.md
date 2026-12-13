@@ -1,7 +1,3 @@
-> **File name** `upstream.md`<br>
-> **Full path** `E:\taskman\ramtaskman\docs\upstream.md`<br>
-> **Relative to the repository root** `ramtaskman/docs/upstream.md`
-
 # Provenance
 
 We develop and test ramtaskman on Linux and Windows. The macOS backend is
@@ -45,7 +41,3 @@ git show 7486bfa0a35e032298534d9c408ff8ad96d9768a:src/gputaskman/app.py
 The UI retains the structure and styling with adapted content. A pixel-for-pixel
 replica of every GPU view has neither been verified nor planned for the different
 RAM metrics.
-
-> **File name** `upstream.md`<br>
-> **Full path** `E:\taskman\ramtaskman\docs\upstream.md`<br>
-> **Relative to the repository root** `ramtaskman/docs/upstream.md`

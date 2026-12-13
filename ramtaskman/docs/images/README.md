@@ -1,7 +1,3 @@
-> **File name** `README.md`<br>
-> **Full path** `E:\taskman\ramtaskman\docs\images\README.md`<br>
-> **Relative to the repository root** `ramtaskman/docs/images/README.md`
-
 # Image gallery and reproduction
 
 ## Windows screenshots in the READMEs
@@ -117,7 +113,3 @@ for the SVG `textLength` and `lengthAdjust` attributes.
 Review every image at README width and full resolution: no overlapping text,
 readable CJK glyphs, declared crops, and preserved coverage and reasons for `n/a`.
 Do not substitute screenshots of real processes.
-
-> **File name** `README.md`<br>
-> **Full path** `E:\taskman\ramtaskman\docs\images\README.md`<br>
-> **Relative to the repository root** `ramtaskman/docs/images/README.md`

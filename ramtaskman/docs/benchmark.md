@@ -1,7 +1,3 @@
-> **File name** `benchmark.md`<br>
-> **Full path** `E:\taskman\ramtaskman\docs\benchmark.md`<br>
-> **Path relative to the taskman repository** `ramtaskman/docs/benchmark.md`
-
 # Local memory benchmark
 
 We develop and test ramtaskman on Linux and Windows. The macOS backend is
@@ -139,7 +135,3 @@ general improvement or measure terminal painting.
 - The project still lacks measurements of painting, perceived latency, resizing
   and closing on Linux/Windows under varying load; F4 remains open. Ubuntu/Windows
   CI results do not replace these interactive measurements.
-
-> **File name** `benchmark.md`<br>
-> **Full path** `E:\taskman\ramtaskman\docs\benchmark.md`<br>
-> **Path relative to the taskman repository** `ramtaskman/docs/benchmark.md`

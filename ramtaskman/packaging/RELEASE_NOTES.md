@@ -1,7 +1,3 @@
-> **File name** `RELEASE_NOTES.md`<br>
-> **Full path** `E:\taskman\ramtaskman\packaging\RELEASE_NOTES.md`<br>
-> **Relative to the repository root** `ramtaskman/packaging/RELEASE_NOTES.md`
-
 **ramtaskman 0.1.1** adds a per-user Windows installer. The Linux and Windows
 packages include Python and the app dependencies. No .NET installation is needed.
 Native packages target x64.
@@ -49,7 +45,3 @@ remains experimental, untested and unvalidated, with no package or CI job.
 
 Per-file SHA-256 checksums accompany the downloads. Source wheel and source
 archive are also attached for contributors.
-
-> **File name** `RELEASE_NOTES.md`<br>
-> **Full path** `E:\taskman\ramtaskman\packaging\RELEASE_NOTES.md`<br>
-> **Relative to the repository root** `ramtaskman/packaging/RELEASE_NOTES.md`

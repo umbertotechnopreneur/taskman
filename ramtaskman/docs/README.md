@@ -1,7 +1,3 @@
-> **File name** `README.md`<br>
-> **Full path** `E:\taskman\ramtaskman\docs\README.md`<br>
-> **Relative to the repository root** `ramtaskman/docs/README.md`
-
 # Documentation
 
 We develop and test ramtaskman on Linux and Windows. The macOS backend is
@@ -48,7 +44,3 @@ history. Historical plans and authorizations do not grant permission for new wor
 - [Current checkout and Linux-to-Windows handoff](handoff.md)
 - [Development plan and progress log](piano-sviluppo.md)
 - [Initial handoff history](history/2026-11-16.md)
-
-> **File name** `README.md`<br>
-> **Full path** `E:\taskman\ramtaskman\docs\README.md`<br>
-> **Relative to the repository root** `ramtaskman/docs/README.md`

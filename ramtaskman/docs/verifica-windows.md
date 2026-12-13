@@ -1,7 +1,3 @@
-> **File name** `verifica-windows.md`<br>
-> **Full path** `E:\taskman\ramtaskman\docs\verifica-windows.md`<br>
-> **Relative to the repository root** `ramtaskman/docs/verifica-windows.md`
-
 # Native Windows verification
 
 We develop and test ramtaskman on Linux and Windows. The macOS backend is
@@ -155,7 +151,3 @@ Windows PC; it neither replaces nor summarizes automated CI results.
 
 If the test exposes an error, report the stage, exception and version. Do not
 claim RSS/working-set equivalence or cross-bitness support until demonstrated.
-
-> **File name** `verifica-windows.md`<br>
-> **Full path** `E:\taskman\ramtaskman\docs\verifica-windows.md`<br>
-> **Relative to the repository root** `ramtaskman/docs/verifica-windows.md`

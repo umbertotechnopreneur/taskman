@@ -1,7 +1,3 @@
-> **File name** `architecture.md`<br>
-> **Full path** `E:\taskman\ramtaskman\docs\architecture.md`<br>
-> **Path relative to the taskman repository** `ramtaskman/docs/architecture.md`
-
 # Architecture
 
 We develop and test ramtaskman on Linux and Windows. The macOS backend is
@@ -257,7 +253,3 @@ This keeps data semantics explicit but requires care with thousands of processes
 or very large page tables. Any future measurement cache must expose age and
 coverage. Region scans already have their own limits and completeness state;
 the app does not read full smaps for every process during general sampling.
-
-> **File name** `architecture.md`<br>
-> **Full path** `E:\taskman\ramtaskman\docs\architecture.md`<br>
-> **Path relative to the taskman repository** `ramtaskman/docs/architecture.md`

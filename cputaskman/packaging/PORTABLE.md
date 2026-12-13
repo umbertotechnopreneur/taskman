@@ -1,7 +1,3 @@
-> **File name** `PORTABLE.md`<br>
-> **Full path** `E:\taskman\cputaskman\packaging\PORTABLE.md`<br>
-> **Relative to the TaskMan repository root** `cputaskman/packaging/PORTABLE.md`
-
 # CPU taskman packages
 
 CPU taskman is a terminal process monitor. The x64 ZIP, Windows MSI, and Debian
@@ -49,7 +45,3 @@ the program from the extracted ZIP, checks `--version`, `--help`, `--once`,
 and `--json` without printing live process reports, and opens the terminal
 interface with one synthetic process. macOS has no CPU taskman package or
 validation.
-
-> **File name** `PORTABLE.md`<br>
-> **Full path** `E:\taskman\cputaskman\packaging\PORTABLE.md`<br>
-> **Relative to the TaskMan repository root** `cputaskman/packaging/PORTABLE.md`

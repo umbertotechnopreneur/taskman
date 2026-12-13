@@ -1,7 +1,3 @@
-> **File name** `THIRD_PARTY_NOTICES.md`<br>
-> **Full path** `E:\taskman\cputaskman\THIRD_PARTY_NOTICES.md`<br>
-> **Relative to the TaskMan repository root** `cputaskman/THIRD_PARTY_NOTICES.md`
-
 # Third-party notices and components
 
 CPU taskman is distributed under the [MIT license](LICENSE). Retain the copyright and license notices when redistributing it or substantial portions of its code.
@@ -27,7 +23,3 @@ Python package versions are recorded in `uv.lock`. The wheel installs its depend
 | [typing-extensions](https://github.com/python/typing_extensions) | PSF-2.0 | Type annotation support |
 
 [uv_build](https://github.com/astral-sh/uv) is available under MIT or Apache-2.0 and builds Python distributions. [PyInstaller](https://pyinstaller.org/) is GPL-2.0-or-later with its bootloader exception and builds the native application folder. Python is distributed under the PSF license and its accompanying notices.
-
-> **File name** `THIRD_PARTY_NOTICES.md`<br>
-> **Full path** `E:\taskman\cputaskman\THIRD_PARTY_NOTICES.md`<br>
-> **Relative to the TaskMan repository root** `cputaskman/THIRD_PARTY_NOTICES.md`

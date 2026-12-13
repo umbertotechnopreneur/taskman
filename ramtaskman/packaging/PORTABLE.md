@@ -1,7 +1,3 @@
-> **File name** `PORTABLE.md`<br>
-> **Full path** `E:\taskman\ramtaskman\packaging\PORTABLE.md`<br>
-> **Relative to the repository root** `ramtaskman/packaging/PORTABLE.md`
-
 # Start ramtaskman
 
 These x64 packages include Python and the application dependencies. They need
@@ -85,7 +81,3 @@ untested and unvalidated by this project and has no release package.
 
 MIT and original Scott Hanselman credits are preserved in `LICENSE` and
 `THIRD_PARTY_NOTICES.md`. Bundled components retain their own notices in `licenses/`.
-
-> **File name** `PORTABLE.md`<br>
-> **Full path** `E:\taskman\ramtaskman\packaging\PORTABLE.md`<br>
-> **Relative to the repository root** `ramtaskman/packaging/PORTABLE.md`

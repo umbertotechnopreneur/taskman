@@ -1,7 +1,3 @@
-> **File name** `README.md`<br>
-> **Full path** `E:\taskman\ramtaskman\README.md`<br>
-> **Relative to the repository root** `ramtaskman/README.md`
-
 # ramtaskman
 
 See how much RAM each application uses on **Windows and Linux**. Start with the
@@ -100,7 +96,3 @@ including for the AI-assisted translations.
 **Umberto Giacobbi** · [VibeWare manifesto](https://umbertogiacobbi.biz/vibeware/manifesto) · [umbertogiacobbi.biz](https://umbertogiacobbi.biz) · [Terms](https://umbertogiacobbi.biz/terms/) · [Privacy](https://umbertogiacobbi.biz/privacy/)
 
 [Documentation index](docs/README.md) · [Contributing](CONTRIBUTING.md) · [CI](https://github.com/umbertotechnopreneur/taskman/actions/workflows/ci.yml)
-
-> **File name** `README.md`<br>
-> **Full path** `E:\taskman\ramtaskman\README.md`<br>
-> **Relative to the repository root** `ramtaskman/README.md`

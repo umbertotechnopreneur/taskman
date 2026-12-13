@@ -1,7 +1,3 @@
-> **File name** `README.md`<br>
-> **Full path** `E:\taskman\cputaskman\README.md`<br>
-> **Relative to the TaskMan repository root** `cputaskman/README.md`
-
 # CPU taskman
 
 ![CPU TaskMan application icon](assets/cputaskman-256.png)
@@ -46,7 +42,3 @@ The monitor reads counters, paths, and other process metadata. It leaves process
 CPU taskman uses the same Python, Textual, and psutil stack as [RAM TaskMan](../ramtaskman/README.md). The dashboard and process-detail flow follow RAM TaskMan's adaptation of Scott Hanselman's [GPU Taskman](https://github.com/shanselman/gputaskman). See the [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 Windows and Linux are the target platforms. CPU taskman has no macOS backend or macOS validation.
-
-> **File name** `README.md`<br>
-> **Full path** `E:\taskman\cputaskman\README.md`<br>
-> **Relative to the TaskMan repository root** `cputaskman/README.md`
