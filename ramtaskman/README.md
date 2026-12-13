@@ -4,7 +4,7 @@ See how much RAM each application uses on **Windows and Linux**. Start with the
 system total, select an application to see its processes, or compare two
 captures to find which memory regions grew.
 
-[Download ramtaskman](https://github.com/umbertotechnopreneur/taskman/releases/latest) · [Get started](#get-started) · [User guide](docs/guida.md)
+[Download ramtaskman](https://github.com/umbertotechnopreneur/taskman/releases/latest) · [Get started](#get-started) · [User guide](docs/guida.md) · [Read the launch announcement](https://umbertogiacobbi.biz/news/ram-taskman-release/?utm_source=github&utm_medium=readme&utm_campaign=taskman&utm_content=ramtaskman_launch_news)
 
 [English](README.md) · [Italiano](docs/i18n/README.it.md) · [中文（简体）](docs/i18n/README.zh.md) · [한국어](docs/i18n/README.ko.md) · [Français](docs/i18n/README.fr.md) · [Tiếng Việt](docs/i18n/README.vi.md) · [Español](docs/i18n/README.es.md) · [Português](docs/i18n/README.pt.md) · [Deutsch](docs/i18n/README.de.md) · [日本語](docs/i18n/README.ja.md)
 
