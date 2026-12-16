@@ -1,13 +1,17 @@
 name: Python checks
 on:
-  push:
-    branches: ['**']
-  pull_request:
   workflow_call:
     inputs:
       project:
         description: Project to verify
         type: string
+        default: all
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Project to verify
+        type: choice
+        options: [all, ramtaskman, cputaskman]
         default: all
 permissions:
   contents: read

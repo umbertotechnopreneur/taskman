@@ -1,18 +1,6 @@
 name: Build CPU taskman packages
 
 on:
-  push:
-    branches: ['**']
-    tags: ['cpu-v*']
-    paths:
-      - 'cputaskman/**'
-      - '.github/workflows/cpu-package.yml'
-      - '.github/workflows/ci.yml'
-  pull_request:
-    paths:
-      - 'cputaskman/**'
-      - '.github/workflows/cpu-package.yml'
-      - '.github/workflows/ci.yml'
   workflow_dispatch:
 
 permissions:
