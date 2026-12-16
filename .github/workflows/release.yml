@@ -1,10 +1,6 @@
 name: Build native packages and releases
 
 on:
-  push:
-    tags: ['v*']
-    branches: ['**']
-  pull_request:
   workflow_dispatch:
 
 permissions:
