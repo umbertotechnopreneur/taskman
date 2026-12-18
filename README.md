@@ -41,7 +41,7 @@ Choose a Windows MSI, a portable ZIP or a Debian package. After installing, laun
 
 If you already use the TaskMan-named installer, use the same package family for upgrades. It now installs RAM TaskMan only. [TaskMan installer guide](packaging/README.md)
 
-To run from source, install Python 3.11+ and [uv](https://docs.astral.sh/uv/). From `ramtaskman/`, run `.\run.cmd` in PowerShell or `./run.sh` on Linux. Use `--once` for one text report or `--json` for a structured sample. Add `--language en` to start RAM TaskMan in English.
+To run from source, use Python 3.11+ and [uv](https://docs.astral.sh/uv/). From `ramtaskman/`, [prepare the Windows environment](ramtaskman/README.md#get-started) once before running `.\run.cmd` in PowerShell. On Linux run `./run.sh`. Use `--once` for one text report or `--json` for a structured sample. Add `--language en` to start RAM TaskMan in English.
 
 Development and verification cover Windows and Linux. RAM TaskMan's experimental macOS backend is untested and outside CI.
 
