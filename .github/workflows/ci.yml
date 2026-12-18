@@ -1,13 +1,14 @@
 name: Python checks
 on:
-  push:
-    branches: ['**']
-  pull_request:
+  workflow_dispatch:
   workflow_call:
 permissions:
   contents: read
 jobs:
   test:
+    defaults:
+      run:
+        working-directory: ramtaskman
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:

@@ -1,96 +1,73 @@
-> **File name** `README.md`<br>
-> **Full path** `E:\RAM TaskMan\README.md`<br>
-> **Relative to the repository root** `README.md`
+# TaskMan
 
-# ramtaskman
+**What's using all my RAM?**
 
-See how much RAM each application uses on **Windows and Linux**. Start with the
-system total, select an application to see its processes, or compare two
-captures to find which memory regions grew.
+RAM TaskMan is a terminal memory monitor for Windows and Linux, by [Umberto Giacobbi] and contributors.
 
-[Download ramtaskman](https://github.com/umbertotechnopreneur/ramtaskman/releases/latest) · [Get started](#get-started) · [User guide](docs/guida.md)
+[![Latest RAM TaskMan release](https://img.shields.io/github/v/release/umbertotechnopreneur/taskman?label=RAM%20release)][latest-release]
+[![Python checks](https://github.com/umbertotechnopreneur/taskman/actions/workflows/ci.yml/badge.svg?branch=main)][checks]
+[![Platforms: Windows and Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-2463a3)][ram-packages]
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](#credits-and-license)
 
-[English](README.md) · [Italiano](docs/i18n/README.it.md) · [中文（简体）](docs/i18n/README.zh.md) · [한국어](docs/i18n/README.ko.md) · [Français](docs/i18n/README.fr.md) · [Tiếng Việt](docs/i18n/README.vi.md) · [Español](docs/i18n/README.es.md) · [Português](docs/i18n/README.pt.md) · [Deutsch](docs/i18n/README.de.md) · [日本語](docs/i18n/README.ja.md)
+[See it in action](#see-it-in-action) · [Install or run from source](#install-or-run-from-source) · [Browse releases][releases] · [Read the launch announcement][launch-news] · [Visit our site][project-site]
 
-![Windows dashboard showing RAM in use and available, sampling coverage and recent history](docs/images/dashboard-windows.png)
+> [!NOTE]
+> [CPU TaskMan is archived](cputaskman/README.md). Its source stays in this repository for reference. Active development, automated checks and installers focus on RAM TaskMan.
 
-*The Windows dashboard in Slim mode. The bar shows RAM in use and available.
-The charts below track recent samples.*
+## See it in action
 
-## Get started
+<table>
+  <tr>
+    <td width="50%"><a href="ramtaskman/docs/images/dashboard-windows.png"><img src="ramtaskman/docs/images/dashboard-windows.png" alt="RAM TaskMan dashboard on Windows with system memory and application groups" width="100%"></a></td>
+    <td width="50%"><a href="ramtaskman/docs/images/regions-comparison.png"><img src="ramtaskman/docs/images/regions-comparison.png" alt="RAM TaskMan comparing memory regions between two Linux samples" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td><strong>Windows dashboard</strong><br>See which applications are using memory.</td>
+    <td><strong>Linux capture comparison</strong><br>See which memory regions grew between samples.</td>
+  </tr>
+</table>
 
-The x64 packages include Python and the app's dependencies.
+[Open the full gallery][gallery] · [Explore RAM TaskMan on our site][project-site]
 
-| Download | First launch |
-| --- | --- |
-| Windows MSI | Install for your user account. Open a new terminal and run `ramtaskman --language en`. |
-| Windows portable ZIP | Extract the whole ZIP. In the extracted folder, run `.\ramtaskman.exe --language en`. |
-| Linux portable ZIP | Extract the whole ZIP and run `./ramtaskman --language en`. Requires glibc 2.35 or newer. |
-| Debian / Ubuntu package | In the download folder, run `sudo apt install ./ramtaskman_*_amd64.deb`, then `ramtaskman --language en`. |
+## What RAM TaskMan shows
 
-For supported OS versions, signing and installation details, see the [package guide](packaging/PORTABLE.md).
+**Find out where your memory went.** Start with the system total, open an application to see its processes, or compare saved captures when memory usage keeps climbing. Linux adds PSS and per-process swap. Available metrics depend on the platform and access to the process.
 
-**From source**, install Python 3.11+ and uv, then clone this repository.
-From its root, run `.\run.cmd --language en` on Windows or
-`./run.sh --language en` on Linux. The first run downloads the pinned dependencies.
-Italian is the default. Use `--once` for one text report or `--json` for structured output. [Install uv](https://docs.astral.sh/uv/)
+[Download RAM TaskMan][latest-release] · [README and translations](ramtaskman/README.md) · [User guide](ramtaskman/docs/guida.md)
 
-## Explore memory
+## Install or run from source
 
-| To… | Press |
-| --- | --- |
-| Switch between Slim and Full diagnostics | `m` |
-| See processes in the selected application | `Enter` |
-| Search by name, executable or PID | `/` |
-| Inspect memory details for a row | `d` |
-| Open a process's memory regions | `r` on a process |
-| Compare two region readings | In the region view, press `b` to pin A, `r` to collect B, then `c` to compare. |
-| Read the metric definitions | `?` |
-| Quit the monitor | `q` from the dashboard |
+Choose a Windows MSI, a portable ZIP or a Debian package. After installing, launch the app with `ramtaskman`. [RAM TaskMan package guide][ram-packages]
 
-![The built-in help screen opened with the question mark key on Windows](docs/images/help-windows.png)
+If you already use the TaskMan-named installer, use the same package family for upgrades. It now installs RAM TaskMan only. [TaskMan installer guide](packaging/README.md)
 
-*The `?` help table explains the counters. In the USS row, `Private_Clean` and
-`Private_Dirty` are the Linux names for private pages.*
+To run from source, install Python 3.11+ and [uv](https://docs.astral.sh/uv/). From `ramtaskman/`, run `.\run.cmd` in PowerShell or `./run.sh` on Linux. Use `--once` for one text report or `--json` for a structured sample. Add `--language en` to start RAM TaskMan in English.
 
-On both platforms **USS** measures memory private to a process. **RSS** includes
-shared pages, so adding RSS across processes can count a page more than once.
-Linux also reports **PSS**, which divides shared pages among the processes using
-them, and per-process swap. Missing readings appear as **n/a** in the UI and
-`null` in JSON. Application groups are best-effort and show their measurement coverage.
-
-The project develops and tests on Linux and Windows. The Windows region view
-shows virtual address ranges and is experimental. The experimental macOS backend
-is untested and unvalidated by the project. [Platform support and controls](docs/guida.md#platform-support) · [Save and replay captures](docs/guida.md#ab-comparison-and-captures)
-
-## RAM value and monthly allocation
-
-To estimate each app's share of a RAM purchase, enter the price of all the RAM
-in the machine. This command spreads the cost of a €320 kit over 36 months.
-
-```sh
-ramtaskman --language en --ram-price 320 --ram-currency EUR --ram-months 36
-```
-
-The estimate uses PSS on Linux and USS on Windows, relative to the RAM capacity
-visible to the OS. Omit `--ram-months` for the full hardware value. [Formula and capacity options](docs/guida.md#ram-value-and-monthly-allocation)
+Development and verification cover Windows and Linux. RAM TaskMan's experimental macOS backend is untested and outside CI.
 
 ## Credits and license
 
-ramtaskman adapts parts of the terminal UI from Scott Hanselman's **GPU Taskman**.
-Thank you, Scott, for the original work. You can use, modify and share this
-project under the MIT license. Keep the copyright and permission notices with your copy.
-[GPU Taskman](https://github.com/shanselman/gputaskman) · [Provenance](docs/upstream.md) · [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+RAM TaskMan adapts parts of the terminal interface from Scott Hanselman's [GPU Taskman](https://github.com/shanselman/gputaskman). RAM TaskMan and the archived CPU TaskMan use the MIT license and retain their upstream notices. [Provenance](ramtaskman/docs/upstream.md) · [RAM license](ramtaskman/LICENSE) · [CPU license](cputaskman/LICENSE)
 
-I created ramtaskman with AI assistance as part of VibeWare. I define its purpose,
-guide the implementation, and take responsibility for checking functionality,
-performance, and security. Corrections from users and native speakers are welcome,
-including for the AI-assisted translations.
+Want to help? [Open an issue](https://github.com/umbertotechnopreneur/taskman/issues) with the app, operating system and steps to reproduce, or see the [contribution guide](ramtaskman/CONTRIBUTING.md).
 
-**Umberto Giacobbi** · [VibeWare manifesto](https://umbertogiacobbi.biz/vibeware/manifesto) · [umbertogiacobbi.biz](https://umbertogiacobbi.biz) · [Terms](https://umbertogiacobbi.biz/terms/) · [Privacy](https://umbertogiacobbi.biz/privacy/)
+---
 
-[Documentation index](docs/README.md) · [Contributing](CONTRIBUTING.md) · [CI](https://github.com/umbertotechnopreneur/ramtaskman/actions/workflows/ci.yml)
+### This is VibeWare · [Manifesto][manifesto]
 
-> **File name** `README.md`<br>
-> **Full path** `E:\RAM TaskMan\README.md`<br>
-> **Relative to the repository root** `README.md`
+I built TaskMan with AI assistance. I choose what it should do, guide the implementation and take responsibility for reviewing how it works. The source and measurement notes are here for you to inspect and improve.
+
+[UmbertoGiacobbi.biz][studio-site] · [VibeKit on GitHub](https://github.com/umbertotechnopreneur/VibeKit) · [Terms][terms] · [Privacy][privacy]
+
+[Umberto Giacobbi]: https://umbertogiacobbi.biz/?utm_source=github&utm_medium=readme&utm_campaign=taskman&utm_content=byline
+[studio-site]: https://umbertogiacobbi.biz/?utm_source=github&utm_medium=readme&utm_campaign=taskman&utm_content=vibeware_footer
+[project-site]: https://umbertogiacobbi.biz/ramtaskman/?utm_source=github&utm_medium=readme&utm_campaign=taskman&utm_content=product_page
+[launch-news]: https://umbertogiacobbi.biz/news/ram-taskman-release/?utm_source=github&utm_medium=readme&utm_campaign=taskman&utm_content=taskman_root_launch_news
+[manifesto]: https://umbertogiacobbi.biz/vibeware/manifesto/?utm_source=github&utm_medium=readme&utm_campaign=taskman&utm_content=manifesto
+[terms]: https://umbertogiacobbi.biz/terms/?utm_source=github&utm_medium=readme&utm_campaign=taskman&utm_content=terms
+[privacy]: https://umbertogiacobbi.biz/privacy/?utm_source=github&utm_medium=readme&utm_campaign=taskman&utm_content=privacy
+[latest-release]: https://github.com/umbertotechnopreneur/taskman/releases/latest
+[releases]: https://github.com/umbertotechnopreneur/taskman/releases
+[checks]: https://github.com/umbertotechnopreneur/taskman/actions/workflows/ci.yml
+[ram-packages]: ramtaskman/packaging/PORTABLE.md
+[gallery]: ramtaskman/docs/images/README.md
