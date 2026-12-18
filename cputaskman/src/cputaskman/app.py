@@ -191,6 +191,10 @@ class AboutScreen(ModalScreen[None]):
             yield Rule(id='about-rule')
             yield Static('Premi [ Escape ] per chiudere.', id='about-close', markup=False)
 
+    def on_resize(self) -> None:
+        if self.is_mounted:
+            self.query_one(BrandMark).render_brand(self.app.current_theme)
+
     def action_open_link(self, name: str) -> None:
         if not webbrowser.open(self.LINKS[name]):
             self.notify(self.LINKS[name])
@@ -287,7 +291,9 @@ class CpuTaskManager(App[None]):
 
     def refresh_layout(self) -> None:
         constrained = self.size.width < 96 or self.size.height < 30
-        self.screen_stack[0].set_class(constrained, 'constrained')
+        dashboard = self.screen_stack[0]
+        dashboard.query_one('#brand', BrandMark).render_brand(self.current_theme)
+        dashboard.set_class(constrained, 'constrained')
         self.render_rows()
         self.screen_stack[0].refresh_bindings()
 

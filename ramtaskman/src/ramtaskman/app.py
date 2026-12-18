@@ -176,10 +176,14 @@ class AboutScreen(LocalizedModalScreen):
                 yield Static(tr('about_provenance'), classes='about-line about-muted', markup=False)
                 if os.name == 'nt':
                     with Center():
-                        yield Button('[S] ' + tr('support_email'), id='email-diagnostics', compact=True)
+                        yield Button('S · ' + tr('support_email'), id='email-diagnostics', compact=True)
                     yield Static('', id='support-status', markup=False)
             yield Rule(id='about-rule')
             yield Static(tr('about_close'), id='about-close', markup=False)
+
+    def on_resize(self) -> None:
+        if self.is_mounted:
+            self.query_one(BrandMark).render_brand(self.app.current_theme)
 
     def action_open_link(self, name: str) -> None:
         if not webbrowser.open(self.LINKS[name]):
@@ -800,6 +804,7 @@ class RamTaskManager(App):
 
     def _refresh_layout(self) -> None:
         dashboard = self.screen_stack[0]
+        dashboard.query_one('#brand', BrandMark).render_brand(self.current_theme)
         dashboard.set_class(self.monitoring, 'slim')
         constrained = self.size.width < 96 or self.size.height < 30
         dashboard.set_class(constrained and not self.monitoring, 'tight-diagnostics')

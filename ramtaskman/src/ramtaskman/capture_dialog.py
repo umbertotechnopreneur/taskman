@@ -1,6 +1,7 @@
 """Explicit local capture dialogs; no automatic disk writes or process access."""
 from __future__ import annotations
 
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -13,6 +14,8 @@ from textual.widgets import Button, Input, Static
 from textual.worker import get_current_worker
 
 from .capture_io import CaptureFormatError, load_capture, save_capture
+from .capture_picker import CapturePathPicker
+from .cli_theme import FramedHeading
 from .i18n import translate
 from .localized_screen import APPEARANCE_BINDINGS, LocalizedModalScreen
 from .messages import error_text, localize
@@ -24,6 +27,20 @@ class _LocalizedCaptureScreen(LocalizedModalScreen):
     def tr(self, key: str, **values: object) -> str:
         language = getattr(self.app, 'language', 'it')
         return translate(language, key, **values)
+
+    def browse(self, field_id: str, *, allow_folder: bool, callback) -> None:
+        if self.busy:
+            return
+        raw = self.query_one(field_id, Input).value.strip()
+        start = Path.cwd()
+        if raw:
+            try:
+                start = Path(raw).expanduser().absolute()
+                if not raw.endswith(('/', '\\')):
+                    start = start.parent
+            except (OSError, RuntimeError, ValueError):
+                pass
+        self.app.push_screen(CapturePathPicker(start, allow_folder=allow_folder), callback)
 
 
 class CaptureSaveScreen(_LocalizedCaptureScreen):
@@ -50,12 +67,14 @@ class CaptureSaveScreen(_LocalizedCaptureScreen):
         when = datetime.fromtimestamp(self.current.taken).strftime('%Y-%m-%d %H:%M:%S')
         title = self.tr('capture_save_comparison' if self.baseline is not None else 'capture_save_sample')
         with Vertical():
+            yield FramedHeading(title)
             yield Static(Text(self.tr('capture_save_title', name=self.current.name, pid=self.current.pid,
                                       time=when, status=status, action=title), style='bold'))
             yield Static(self.tr('capture_count', count=1 + int(self.baseline is not None)))
             yield Input(placeholder=self.tr('capture_path'), id='capture-path')
             with Horizontal():
                 yield Button(self.tr('save'), id='capture-save', compact=True)
+                yield Button(self.tr('picker_browse'), id='capture-browse', compact=True)
                 yield Button(self.tr('replace_file'), id='capture-overwrite', compact=True, variant='warning')
                 yield Button(self.tr('cancel'), id='capture-cancel', compact=True)
             yield Static('', id='capture-error')
@@ -82,6 +101,21 @@ class CaptureSaveScreen(_LocalizedCaptureScreen):
             self.start_save(False)
         elif event.button.id == 'capture-overwrite':
             self.start_save(True)
+        elif event.button.id == 'capture-browse':
+            self.browse('#capture-path', allow_folder=True, callback=self.choose_path)
+
+    def choose_path(self, result: tuple[Path, bool] | None) -> None:
+        if result is None:
+            return
+        path, folder = result
+        field = self.query_one('#capture-path', Input)
+        raw = field.value.strip()
+        filename = Path(raw).name if raw and not raw.endswith(('/', '\\')) else ''
+        field.value = str(path / filename) if folder and filename else str(path)
+        if folder and not filename and not field.value.endswith(os.sep):
+            field.value += os.sep
+        field.cursor_position = len(field.value)
+        field.focus()
 
     def start_save(self, overwrite: bool) -> None:
         if self.busy:
@@ -155,10 +189,11 @@ class CaptureOpenScreen(_LocalizedCaptureScreen):
 
     def compose(self) -> ComposeResult:
         with Vertical():
-            yield Static(self.tr('capture_open_title'), classes='bold')
+            yield FramedHeading(self.tr('capture_open_title'))
             yield Input(placeholder=self.tr('capture_path'), id='capture-open-path')
             with Horizontal():
                 yield Button(self.tr('open'), id='capture-open', compact=True)
+                yield Button(self.tr('picker_browse'), id='capture-open-browse', compact=True)
                 yield Button(self.tr('cancel'), id='capture-open-cancel', compact=True)
             yield Static('', id='capture-open-error')
 
@@ -175,6 +210,13 @@ class CaptureOpenScreen(_LocalizedCaptureScreen):
             self.start_open()
         elif event.button.id == 'capture-open-cancel':
             self.action_cancel()
+        elif event.button.id == 'capture-open-browse':
+            self.browse('#capture-open-path', allow_folder=False, callback=self.choose_path)
+
+    def choose_path(self, result: tuple[Path, bool] | None) -> None:
+        if result is not None:
+            self.query_one('#capture-open-path', Input).value = str(result[0])
+            self.start_open()
 
     def start_open(self) -> None:
         if self.busy:
