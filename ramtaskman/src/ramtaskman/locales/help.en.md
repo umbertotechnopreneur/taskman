@@ -23,23 +23,27 @@ The visual structure of gputaskman, adapted to memory on Linux, Windows and macO
 
 **Application:** on Linux, an explicit systemd cgroup identifies an app instance, including helpers with different executables. Different users and instances remain separate. Without that identity, including on Windows/macOS, grouping uses user + executable, or user + name as a heuristic when the path cannot be read. The inspector shows the method.
 
-**Search and filters:** press **/** to search by name, executable or exact PID; **f** selects user and memory state (**with swap** or **partial data**). Filters combine. An app matches when one of its processes matches the search or memory state, but its total retains all members. Filters remain when entering the process view. They apply before Top 30; charts and dashboard describe the whole system. **Enter** in search returns to the table. **Esc** in controls or **Reset** clears filters; **Esc** in the process table returns to apps while retaining them. Partial data considers only counters supported by the system; unknown swap does not mean used swap.
+**Search and filters.** Press **/** to search by name, executable or exact PID. Press **f** to filter by user or by memory state. **With swap** is available on Linux. **Partial data** checks for missing readings among supported counters. Filters combine. An app matches when one of its processes matches the search or memory state, and its total includes all members. Filters carry into the process view and apply before the Top 30 limit. Charts and dashboard counters cover the entire sample. **Enter** in search returns to the table. **Esc** in the controls or **Reset** clears filters. **Esc** in the process table returns to apps and keeps the filters.
 
 **d** opens RAM details for the group or process: anonymous/file/shmem PSS, private and shared clean/dirty, anonymous pages, LazyFree and THP. These are Linux-only fields, n/a elsewhere. Rows are overlapping views and must not all be added together. Details fix the sample when opened; close and reopen to refresh. **Esc** or **d** closes details.
 
-**r** or **Enter** on a process opens the Linux region map. On an app, **r** first shows its PIDs: every process has its own virtual space. The bars in **d** partition PSS and RSS separately; swap stays outside resident RAM.
+**Enter** on an app shows its processes. **Enter** or **r** on a process opens its memory regions. Each process has its own virtual address space. The bars in **d** show PSS and RSS separately.
 
 In the map, **v** switches RSS/virtual addresses, **s** sorts, **/** searches files or an address 0x…, **f** filters type/state, **z** or **Enter** zooms to the selected region's neighborhood, **r** refreshes, and **Esc** clears filters/leaves zoom/goes back. The map follows virtual addresses, not physical frames. Gaps are excluded from the virtual scale and marked with │; regions smaller than one character remain in the table. Type describes the mapping's origin, not its contents: a file mapping can contain private CoW pages; only recognized heaps/stacks are labeled as such. Samples are on demand and show age, duration and read limits. Windows has experimental virtual ranges only; macOS has no region map.
 
-In regions, **b** fixes A, **r** collects B and **c** opens comparison. In comparison, **v** changes metric, **s** changes order, **f** filters state and **Ctrl+B** removes A. **Ctrl+S** saves samples; **Ctrl+O** opens a file offline. Files contain metadata and may include personal paths. Missing data and restructured regions remain n/a; the same interval does not prove the same allocation or a memory leak.
+In the map, press **b** to mark a complete sample as **Before**. Make the change you want to observe, then press **c** to capture **After** and compare. If you already took an After sample with **r**, **c** uses it. **Esc** returns to the map. In comparison, **v** switches available metrics, **s** changes sort order and **f** filters by state. **Ctrl+B** clears Before. **Ctrl+S** saves one sample or two distinct samples. **Ctrl+O** opens a file offline. Files contain metadata and may include personal paths. Missing readings and restructured regions show n/a where a delta is unavailable. An identical interval alone cannot establish that the allocation stayed the same or that memory leaked.
 
-**n/a is not zero.** An app total is n/a if even one value is missing. Readings shows PSS/USS coverage. Dashboard visible totals are partial sums of available readings and do not represent all system RAM. Reads are not atomic: processes can change during sampling. Other users, sandboxes and procfs permissions may prevent reads. There is no automatic privilege elevation. HugeTLB is excluded from the ordinary RSS/PSS/USS counters shown here.
+**n/a means the reading is unavailable.** An app total is n/a if even one value is missing. Coverage counts processes with a reading for the metric. Dashboard sums use all measured processes in the sample, including when the table is filtered. Reads are sequential and processes can change during sampling. Other users, sandboxes and procfs permissions may prevent reads. There is no automatic privilege elevation. HugeTLB is excluded from the ordinary RSS/PSS/USS counters shown here.
 
 The program reads metadata, not /proc/PID/mem, cmdline, environment or app contents.
 
+The compact view starts sorted by PSS on Linux and USS on Windows. The footer shows actions for the current view.
+
 **g** apps/processes · **Enter** selected app's processes · **Esc** back to apps
 
-**s** sort · **c** chart · **a** all/top 30 · **m** compact/full
+**s** sort by a supported counter or name · **c** chart · **a** all/top 30 · **m** diagnostics/compact
+
+In full diagnostics, press **l** to cycle through the system RAM bar, the app USS breakdown and numbers only.
 
 **/** search · **f** filters · **d** details · **r** regions · **p** pause · **?** help · **q** quit
 

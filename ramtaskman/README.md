@@ -10,8 +10,8 @@ captures to find which memory regions grew.
 
 ![Windows dashboard showing RAM in use and available, sampling coverage and recent history](docs/images/dashboard-windows.png)
 
-*The Windows dashboard in Slim mode. The bar shows RAM in use and available.
-The charts below track recent samples.*
+*Windows dashboard example. The bar shows RAM in use and available, with recent
+samples in the charts below.*
 
 ## Get started
 
@@ -33,14 +33,21 @@ Italian is the default. Use `--once` for one text report or `--json` for structu
 
 ## Explore memory
 
+RAM TaskMan opens in full diagnostics. The first interactive launch shows a
+short guide to the two views, navigation, search and region comparisons. Press
+`m` to switch to the compact dashboard. Applications are sorted by PSS on Linux
+or USS on Windows by default.
+
 | To… | Press |
 | --- | --- |
-| Switch between Slim and Full diagnostics | `m` |
+| Open diagnostics or return to the compact dashboard | `m` |
+| Cycle the system RAM bar, app USS breakdown and numbers only | `l` in diagnostics |
 | See processes in the selected application | `Enter` |
+| Switch between applications and all processes | `g` |
 | Search by name, executable or PID | `/` |
 | Inspect memory details for a row | `d` |
 | Open a process's memory regions | `r` on a process |
-| Compare two region readings | In the region view, press `b` to pin A, `r` to collect B, then `c` to compare. |
+| Compare two region readings | In the region view, press `b` to mark Before. Make the change you want to observe, then press `c` to compare. |
 | Read the metric definitions | `?` |
 | Quit the monitor | `q` from the dashboard |
 

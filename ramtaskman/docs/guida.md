@@ -9,10 +9,10 @@ written in Python and Textual. It adapts the layout, widgets, colors and shortcu
 of [Scott Hanselman's gputaskman](https://github.com/shanselman/gputaskman), with a
 collector dedicated to application memory, **PSS, USS, RSS, swap and SwapPSS**.
 
-This is the first working version and remains experimental. The terminal interface
-uses Full diagnostics → System → Charts → table → inspector → footer panels,
-as in gputaskman. Metrics and labels are adapted to RAM; this is not a
-pixel-for-pixel copy of every GPU state.
+RAM TaskMan opens in full diagnostics with system counters, charts and details
+for the selected row. The first interactive launch shows a short guide. Press
+`m` to switch to the compact dashboard. Select an application to see its
+processes, then select a process to open its memory regions.
 
 ## Start the app
 
@@ -116,10 +116,11 @@ Sources: [psutil 7.2](https://psutil.io/7.2/#psutil.Process.memory_full_info),
 | Enter on a process / r | Open the region map; on an application, r first shows its processes |
 | Esc | Return from processes to applications; clear filters when search controls have focus |
 | g | Toggle applications / all processes |
-| s | Sort by PSS, USS, RSS, Swap, SwapPSS or name |
+| s | Cycle through supported memory counters and name |
 | c / Charts selector | Switch charts |
 | a | All / top 30 in the current sort order |
-| m | Slim / Full diagnostics |
+| m | Open diagnostics or return to the compact dashboard |
+| l | In diagnostics, switch between the system RAM bar, the app USS breakdown and numbers only |
 | / | Search name, executable path or exact PID |
 | f | Open user and memory-state filters |
 | d | Memory details for the selected group or process |
@@ -129,8 +130,11 @@ Sources: [psutil 7.2](https://psutil.io/7.2/#psutil.Process.memory_full_info),
 | q | Quit the program |
 
 Quitting the program does not close the desktop session.
-The interface starts in Slim mode; press `m` for Full diagnostics.
-The dashboard and inspector scroll in small terminals; the table scrolls horizontally.
+The compact view starts with PSS on Linux and USS on Windows. It keeps the
+primary metric visible in narrow terminals. If every application total is n/a,
+switch to processes with `g` to inspect individual readings. The footer shows
+actions for the current view. Press `m` for diagnostics, where the table scrolls
+horizontally when needed.
 
 ## RAM value and monthly allocation
 
@@ -248,7 +252,8 @@ separate groups; numbers and the legend identify their segments.
   averaged over 10 seconds. It is not the percentage of occupied RAM.
 - **n/a / null:** unavailable reading; zero is reserved for a measured zero.
   A group's total is unknown if even one value for that metric is missing.
-  `Readings` shows group PSS and USS coverage. The dashboard displays **partial visible sums**.
+  The dashboard shows **sums of measured processes**. These can be partial and
+  use the entire sample, including when the table is filtered.
 - HugeTLB pages are not included in the ordinary counters shown here.
 
 **Application:** on Linux, the systemd application instance is used when explicitly
@@ -277,7 +282,8 @@ focus to the table while keeping the query. Typing in the field does not trigger
 Press `f` to open the selectors:
 
 - **User:** everyone or a collected UID/account.
-- **With swap:** at least one process has measured swap greater than zero; n/a does not match.
+- **With swap** is available on Linux. It matches when at least one process has a
+  measured swap value greater than zero.
 - **Partial data:** a reading is missing among the metrics supported by the OS.
   Unsupported PSS/swap on Windows/macOS do not by themselves mark every row as partial.
 
@@ -360,23 +366,24 @@ one cell remain selectable in the table.
 | Key in the map | Action |
 |---|---|
 | ↑ / ↓, or click the bar | Select a region |
-| v | Toggle RSS / virtual space |
-| s | Sort table by RSS, PSS, virtual size or address; map stays in virtual order |
+| v | Switch between RSS and virtual space when RSS is available |
+| s | Sort the table by a supported measure or address. The map stays in virtual address order. |
 | / | Search name/path, type, permissions or a hexadecimal `0x…` address inside a region |
-| f | Filter type and state: resident, with swap, with shared RSS pages |
+| f | Filter by type or by a state supported by the region readings |
 | Enter in search | Return focus to the table |
 | z / Enter on the table | Zoom to the region with up to two neighbors on each side; repeat to exit |
 | Tab, then ↑ / ↓ / PgDn | Focus and scroll the details panel |
 | r | Read a new process sample |
-| b / Ctrl+B | Pin sample A / remove A |
-| c | Toggle current view / A→B comparison |
-| Ctrl+S / Ctrl+O | Save / open a local capture |
-| Esc | Clear open filters, then leave zoom, then return to processes |
+| b / Ctrl+B | Mark the current complete sample as Before / clear Before |
+| c | Compare Before with After, taking a new sample if needed |
+| Ctrl+S / Ctrl+O | Save one sample or two distinct samples / open a local capture |
+| Esc | Clear open filters or leave zoom first. Then return from comparison to the map, or from the map to processes. |
 | q | Close the map and return to processes |
 
-Search and filters combine; the map and its total describe the displayed regions,
-including while zoomed. Updates are **on demand**, at opening or with `r`; general
-sampling continues to use `smaps_rollup`. The panel shows time, age, duration and
+Search and filters combine. The map and its total describe the displayed regions,
+including while zoomed. Updates are **on demand** at opening, with `r` or when `c`
+needs an After sample. General sampling continues to use `smaps_rollup` on Linux.
+The panel shows time, age, duration and
 completeness. Loading a new sample or encountering an error does not leave old
 values displayed as current.
 
@@ -398,13 +405,17 @@ scan; the effective period includes `sample_ms`. Default: 2 seconds. Charts keep
 
 ## A/B comparison and captures
 
-In the map, press **b** to pin A, perform the action you want to observe, then **r**
-to collect B. Press **c** to compare; `v` switches metrics and `s` switches change
-sorting. Reorganized ranges or incomplete samples do not produce invented deltas.
-A remains pinned even if B is unavailable. Reads are sequential: observed growth
-alone does not prove a memory leak.
+In the map, press **b** to mark a complete reading as Before. Perform the action you
+want to observe, then press **c** to collect After and open the comparison. If you
+already took an After sample with **r**, **c** uses that reading. **Esc** returns to
+the map. Use `v` to switch between available metrics and `s` to change the sort
+order. Windows comparison shows changes in virtual address ranges. Incomplete
+or reorganized ranges show n/a where a delta is unavailable. Before stays marked
+if a new reading fails. Samples are sequential, so observed growth alone cannot
+establish a memory leak.
 
-Use **Ctrl+S** to save to an explicitly chosen path; **Ctrl+O** opens a saved reading.
+Use **Ctrl+S** to save the current reading or the distinct Before and After readings
+to a path you choose. **Ctrl+O** opens a saved capture.
 Files can contain process names and paths: inspect them before sharing.
 To open from the terminal without starting live collection:
 

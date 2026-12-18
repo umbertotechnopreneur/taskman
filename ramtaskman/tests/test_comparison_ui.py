@@ -7,7 +7,8 @@ from ramtaskman.app import RamTaskManager
 from ramtaskman.capture_models import freeze_snapshot
 from ramtaskman.i18n import translate
 from ramtaskman.region_screen import RegionScreen
-from ramtaskman.regions import RegionSnapshot
+from ramtaskman.regions import MemoryRegion, RegionSnapshot
+from ramtaskman.replay import ReplayApp
 from test_memory import fixture
 from test_region_ui import region_fixture
 from ui_helpers import open_selected_process_regions
@@ -37,6 +38,70 @@ class ComparisonUI(unittest.IsolatedAsyncioTestCase):
         await app.workers.wait_for_complete()
         await pilot.pause()
         return app.screen
+
+    async def test_compare_collects_after_sample_and_escape_restores_region(self):
+        reader = Reader()
+        app = RamTaskManager(live=False, region_reader=reader)
+        async with app.run_test(size=(80, 24)) as pilot:
+            screen = await self.open_region(app, pilot)
+            await pilot.press('down', 'b')
+            selected = screen.selected
+            baseline = screen.baseline
+            self.assertIs(baseline, screen.current_capture)
+
+            await pilot.press('c')
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            self.assertTrue(screen.comparison_mode)
+            self.assertEqual(reader.calls, 2)
+            self.assertIs(screen.baseline, baseline)
+            self.assertNotEqual(baseline.capture_id, screen.current_capture.capture_id)
+            self.assertEqual(screen.query_one('#delta-bar').delta, 26 << 20)
+
+            await pilot.press('escape')
+            await pilot.pause()
+            self.assertIs(app.screen, screen)
+            self.assertFalse(screen.comparison_mode)
+            self.assertEqual(screen.selected, selected)
+
+    async def test_windows_comparison_shows_virtual_measure_without_live_actions(self):
+        process = fixture().processes[0]
+
+        def capture(sequence, end):
+            snapshot = RegionSnapshot(process.pid, process.started_at, process.name, time.time(),
+                                      [MemoryRegion(0x1000, end)], executable_identity=process.executable)
+            return freeze_snapshot(snapshot, collection_session_id='synthetic', sequence=sequence,
+                                   platform='windows', backend_id='windows',
+                                   executable_identity=process.executable,
+                                   metric_definitions={'size': 'virtual.interval.bytes'})
+
+        before, after = capture(1, 0x2000), capture(2, 0x3000)
+        app = ReplayApp(after, before, language='en')
+        async with app.run_test(size=(80, 24)) as pilot:
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            screen = app.screen
+            self.assertTrue(screen.comparison_mode)
+            self.assertEqual(screen.comparison_metric, 'size')
+            self.assertEqual(screen.query_one('#delta-bar').delta, 0x1000)
+            self.assertIn(translate('en', 'region_virtual_address_space'),
+                          str(screen.query_one('#region-map-title', Static).content))
+            for key in ('r', 'b', 'v'):
+                self.assertNotIn(key, screen.active_bindings)
+
+    async def test_replay_stays_in_regions_for_duplicate_capture(self):
+        process = fixture().processes[0]
+        sample = freeze_snapshot(region_fixture(process), collection_session_id='synthetic', sequence=1)
+        app = ReplayApp(sample, sample)
+        with patch('ramtaskman.region_screen.compare_captures') as compare:
+            async with app.run_test(size=(80, 24)) as pilot:
+                await pilot.press('c')
+                await pilot.pause()
+                self.assertFalse(app.screen.comparison_mode)
+                self.assertTrue(app.screen.offline)
+                compare.assert_not_called()
 
     async def test_baseline_refresh_comparison_sort_filter_error_and_reset(self):
         reader = Reader()
@@ -98,13 +163,17 @@ class ComparisonUI(unittest.IsolatedAsyncioTestCase):
     async def test_offline_never_refreshes_and_no_baseline_overwrite_on_failure(self):
         snap = fixture()
         proc = snap.processes[0]
-        current = freeze_snapshot(region_fixture(proc), collection_session_id='synthetic', sequence=2)
-        baseline = freeze_snapshot(region_fixture(proc), collection_session_id='synthetic', sequence=1)
+        current = freeze_snapshot(region_fixture(proc), collection_session_id='synthetic', sequence=2,
+                                  executable_identity=proc.executable)
+        baseline = freeze_snapshot(region_fixture(proc), collection_session_id='synthetic', sequence=1,
+                                   executable_identity=proc.executable)
         app = RamTaskManager(live=False)
         async with app.run_test(size=(160, 48)) as pilot:
             app.apply(snap)
             screen = RegionScreen(proc, 'linux', offline_capture=current, offline_baseline=baseline)
             app.push_screen(screen)
+            await pilot.pause()
+            await app.workers.wait_for_complete()
             await pilot.pause()
             self.assertTrue(screen.offline)
             self.assertTrue(screen.comparison_mode)

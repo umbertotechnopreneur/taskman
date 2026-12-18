@@ -1,12 +1,50 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 from textual.widgets import DataTable, Select, Static
 
-from ramtaskman.app import HelpScreen, RamTaskManager
+from ramtaskman.app import HelpScreen, RamTaskManager, WelcomeScreen
 from test_memory import fixture
 
 
 class UITests(unittest.IsolatedAsyncioTestCase):
+    async def test_welcome_fits_both_sizes_and_only_appears_until_dismissed(self):
+        for size, language, close_key in (((80, 24), 'it', 'escape'), ((160, 48), 'en', 'enter')):
+            with self.subTest(size=size), TemporaryDirectory() as directory:
+                marker = Path(directory) / 'state' / 'welcome-seen'
+                app = RamTaskManager(live=False, slim=False, language=language, welcome_path=marker)
+                async with app.run_test(size=size) as pilot:
+                    app.apply(fixture())
+                    await pilot.pause()
+                    self.assertIsInstance(app.screen, WelcomeScreen)
+                    self.assertFalse(app.monitoring)
+                    self.assertFalse(marker.exists())
+                    screen = '\n'.join(line.text for line in app.screen._compositor.render_strips())
+                    for key in ('welcome_title', 'welcome_views', 'welcome_drilldown',
+                                'welcome_search', 'welcome_compare', 'footer_close'):
+                        self.assertIn(app.tr(key).split(',')[0], screen)
+                    await pilot.press('m')
+                    await pilot.pause()
+                    self.assertFalse(app.monitoring)
+                    await pilot.press(close_key)
+                    await pilot.pause()
+                    self.assertNotIsInstance(app.screen, WelcomeScreen)
+                    self.assertTrue(marker.is_file())
+                    self.assertEqual(app.focused.id, 'procs')
+                    await pilot.press('m')
+                    await pilot.pause()
+                    self.assertTrue(app.monitoring)
+                    await pilot.press('m')
+                    await pilot.pause()
+                    self.assertFalse(app.monitoring)
+
+                reopened = RamTaskManager(live=False, slim=False, welcome_path=marker)
+                async with reopened.run_test(size=size) as pilot:
+                    await pilot.pause()
+                    self.assertNotIsInstance(reopened.screen, WelcomeScreen)
+                    self.assertFalse(reopened.monitoring)
+
     async def test_views_drilldown_sort_and_selection_survive_refresh(self):
         app = RamTaskManager(live=False)
         async with app.run_test(size=(160, 48)) as pilot:
@@ -76,16 +114,30 @@ class UITests(unittest.IsolatedAsyncioTestCase):
             self.assertNotIsInstance(app.screen, HelpScreen)
 
     async def test_narrow_terminal_keeps_processes_and_footer(self):
-        app = RamTaskManager(live=False)
+        app = RamTaskManager(live=False, language='en')
         async with app.run_test(size=(80, 24)) as pilot:
-            app.apply(fixture())
+            snapshot = fixture()
+            for process in snapshot.processes[:2]:
+                process.executable = '/demo/' + 'long-application-name-' * 7
+            app.apply(snapshot)
+            await pilot.pause()
+            # Binding changes schedule the footer recomposition after the screen refresh.
             await pilot.pause()
             table = app.query_one('#procs', DataTable)
-            self.assertGreaterEqual(table.size.height, 4)
+            self.assertGreaterEqual(table.size.height, 12)
             self.assertEqual(table.row_count, 3)
-            await pilot.press('g')
+            self.assertIn('Attributed RAM (PSS)', table.render_line(0).text)
+            self.assertIn('800.00 MiB', table.render_line(1).text)
+            self.assertIn('View processes', app.screen._compositor.render_strips()[-1].text)
+            self.assertIn('Help', app.screen._compositor.render_strips()[-1].text)
+            selected = app.selected_key
+            await pilot.press('enter')
             await pilot.pause()
-            self.assertEqual(table.row_count, 4)
+            await pilot.pause()
+            self.assertIn('View regions', app.screen._compositor.render_strips()[-1].text)
+            await pilot.press('escape')
+            await pilot.pause()
+            self.assertEqual(app.selected_key, selected)
 
     async def test_failure_clears_stale_values_then_recovers(self):
         for size in ((160, 48), (80, 24)):
@@ -97,12 +149,13 @@ class UITests(unittest.IsolatedAsyncioTestCase):
                     await pilot.pause()
                     table = app.query_one('#procs', DataTable)
                     inspector = app.query_one('#inspector', Static)
+                    scope = app.query_one('#scope', Static)
                     filter_status = app.query_one('#filter-status', Static)
                     selected_title = str(inspector.border_title)
-                    selection_counts = str(inspector.border_subtitle)
+                    selection_counts = scope.content
                     filter_counts = filter_status.content.plain
                     self.assertEqual(selected_title, 'browser')
-                    self.assertIn('3/3/3', selection_counts)
+                    self.assertIn('3 of 3', selection_counts)
                     self.assertIn('3 shown', filter_counts)
 
                     app.show_error('procfs unavailable')
@@ -112,7 +165,7 @@ class UITests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(table.row_count, 0)
                     self.assertIsNone(app.histories['RAM'][-1])
                     self.assertEqual(str(inspector.border_title), app.tr('inspector'))
-                    self.assertFalse(inspector.border_subtitle)
+                    self.assertEqual(scope.content, app.tr('applications'))
                     error = app.tr('sample_error', reason='procfs unavailable')
                     self.assertEqual(inspector.content.plain, error)
                     self.assertEqual(filter_status.content.plain, error)
@@ -121,7 +174,7 @@ class UITests(unittest.IsolatedAsyncioTestCase):
                     await pilot.pause()
                     self.assertEqual(table.row_count, 3)
                     self.assertEqual(str(inspector.border_title), selected_title)
-                    self.assertEqual(str(inspector.border_subtitle), selection_counts)
+                    self.assertEqual(scope.content, selection_counts)
                     self.assertEqual(filter_status.content.plain, filter_counts)
 
     async def test_windows_snapshot_defaults_to_uss_without_pss_or_swap(self):
@@ -140,10 +193,56 @@ class UITests(unittest.IsolatedAsyncioTestCase):
             app.apply(snap)
             await pilot.pause()
             self.assertEqual(app.SORTS[app.sort_idx], 'uss')
-            self.assertEqual(app.query_one('#procs', DataTable).row_count, 3)
+            table = app.query_one('#procs', DataTable)
+            self.assertEqual(table.row_count, 3)
+            self.assertIn(app.tr('ram_uss'), table.render_line(0).text)
             self.assertIsNone(app.histories['Swap'][-1])
             self.assertIsNone(app.histories['PSS visible'][-1])
             self.assertIsNotNone(app.histories['USS visible'][-1])
+            sorts = []
+            for _ in range(3):
+                await pilot.press('s')
+                sorts.append(app.SORTS[app.sort_idx])
+            self.assertEqual(sorts, ['rss', 'name', 'uss'])
+
+    async def test_unavailable_app_ranking_lists_every_app_without_inventing_a_total(self):
+        from ramtaskman.models import ProcessMemory
+        snap = fixture()
+        snap.enumeration_complete = False
+        snap.processes.extend(ProcessMemory(1000+i, i, f'app-{i:02}', 1000, f'/demo/app-{i:02}', pss=1)
+                              for i in range(31))
+        app = RamTaskManager(live=False, language='en')
+        async with app.run_test(size=(80, 24)) as pilot:
+            app.apply(snap)
+            await pilot.pause()
+            table = app.query_one('#procs', DataTable)
+            self.assertEqual(table.row_count, 34)
+            self.assertIn('App ranking unavailable', app.query_one('#scope', Static).content)
+            self.assertIn('n/a', table.render_line(1).text)
+            await pilot.press('g')
+            await pilot.pause()
+            self.assertIn('600.00 MiB', table.render_line(1).text)
+
+    async def test_stable_table_updates_cells_then_restores_selection_after_reordering(self):
+        app = RamTaskManager(live=False, language='en')
+        async with app.run_test(size=(80, 24)) as pilot:
+            snap = fixture()
+            app.apply(snap)
+            await pilot.pause()
+            table = app.query_one('#procs', DataTable)
+            selected = app.selected_key
+            generation = app._row_generation
+            snap.processes[0].pss += 1 << 20
+            app.apply(snap)
+            await pilot.pause()
+            self.assertEqual(app._row_generation, generation)
+            self.assertIn('801.00 MiB', table.render_line(1).text)
+            snap.processes[2].pss = 900 << 20
+            app.apply(snap)
+            await pilot.pause()
+            self.assertNotEqual(app._row_generation, generation)
+            self.assertEqual(app.selected_key, selected)
+            self.assertEqual(table.cursor_row, 1)
 
     async def test_search_by_helper_and_pid_preserves_entire_group(self):
         from textual.widgets import Input
@@ -255,9 +354,54 @@ class UITests(unittest.IsolatedAsyncioTestCase):
             await pilot.pause()
             self.assertNotIsInstance(app.screen, MemoryDetailScreen)
 
+    async def test_diagnostics_cycles_memory_bars_and_keeps_numeric_summary(self):
+        from ramtaskman.memory_bars import MemoryBreakdownBar
+        from ramtaskman.ram_bar import SystemRamBar
+
+        for size in ((160, 48), (80, 24)):
+            with self.subTest(size=size):
+                snap = fixture()
+                snap.platform = 'windows'
+                snap.system.segments = {}
+                app = RamTaskManager(live=False, slim=False, language='en')
+                async with app.run_test(size=size) as pilot:
+                    app.apply(snap)
+                    await pilot.pause()
+                    panel = app.query_one('#device', Static)
+                    table = app.query_one('#procs', DataTable)
+                    selected_key = app.selected_key
+                    first_height = panel.size.height
+
+                    for expected, next_mode in (
+                        (SystemRamBar, 'apps'), (MemoryBreakdownBar, 'hidden'),
+                        (None, 'system'), (SystemRamBar, 'apps')
+                    ):
+                        bars = [row for row in panel.content.renderables
+                                if isinstance(row, (SystemRamBar, MemoryBreakdownBar))]
+                        self.assertEqual([type(bar) for bar in bars], [expected] if expected else [])
+                        self.assertIn(app.tr('available'), panel.content.renderables[0].plain)
+                        binding = app.screen.active_bindings['l'].binding
+                        self.assertTrue(binding.show)
+                        self.assertEqual(binding.description, app.tr(f'footer_memory_bars_{next_mode}'))
+                        self.assertEqual(app.selected_key, selected_key)
+                        self.assertGreaterEqual(table.size.height, 4)
+                        if expected is None:
+                            self.assertLess(panel.size.height, first_height)
+                        await pilot.press('l')
+                        await pilot.pause()
+
+                    self.assertEqual(app.memory_bars, 'apps')
+                    await pilot.press('m', 'l', 'm')
+                    await pilot.pause()
+                    self.assertEqual(app.memory_bars, 'apps')
+                    await pilot.press('slash', 'l')
+                    await pilot.pause()
+                    self.assertEqual(app.query_one('#search').value, 'l')
+                    self.assertEqual(app.memory_bars, 'apps')
+
     async def test_full_width_ram_bar_resizes_and_unknown_partition_has_reason(self):
         from ramtaskman.ram_bar import SystemRamBar
-        app = RamTaskManager(live=False)
+        app = RamTaskManager(live=False, slim=False)
         async with app.run_test(size=(160, 48)) as pilot:
             snap = fixture()
             app.apply(snap)

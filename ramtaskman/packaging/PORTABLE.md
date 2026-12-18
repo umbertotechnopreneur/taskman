@@ -54,7 +54,7 @@ The executable directory must allow execution. No administrator access is needed
 On Debian 12+ or Ubuntu 22.04+ amd64:
 
 ```bash
-sudo apt install ./ramtaskman_0.1.1_amd64.deb
+sudo apt install ./ramtaskman_0.1.2_amd64.deb
 ramtaskman --language en
 ```
 

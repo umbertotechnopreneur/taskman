@@ -13,8 +13,6 @@ concurrency:
 jobs:
   checks:
     uses: ./.github/workflows/ci.yml
-    with:
-      project: ramtaskman
 
   package:
     name: Package (${{ matrix.platform }})
@@ -86,9 +84,101 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  suite:
+    name: Package TaskMan installer (${{ matrix.platform }})
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/codex/release-') || github.event_name == 'workflow_dispatch'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows-x64
+          - os: ubuntu-22.04
+            platform: linux-x64
+    env:
+      UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.13'
+      - run: uv sync --project ramtaskman --locked --group release
+      - name: Check installer version matches RAM TaskMan
+        run: uv run --project ramtaskman --locked python -B -c "import sys; sys.path.insert(0, 'tools'); from build_release import VERSION; from ramtaskman import __version__; assert VERSION == __version__"
+      - name: Build and verify TaskMan MSI
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $wix = "$env:RUNNER_TEMP/wix5/wix.exe"
+          dotnet tool install --tool-path "$env:RUNNER_TEMP/wix5" wix --version 5.0.2
+          Push-Location ramtaskman
+          try { & $wix extension add WixToolset.UI.wixext/5.0.2 } finally { Pop-Location }
+          ramtaskman/.venv/Scripts/python.exe -B tools/build_release.py --msi --unsigned --wix $wix `
+            --ram-python ramtaskman/.venv/Scripts/python.exe
+          $msi = Get-ChildItem dist/release/taskman-*-windows-x64.msi | Select-Object -ExpandProperty FullName
+          if (!$msi) { throw 'Missing TaskMan MSI.' }
+          function Invoke-TaskManMsi([string] $action) {
+            $result = Start-Process msiexec.exe -ArgumentList @($action, ('"' + $msi + '"'), '/qn', '/norestart') -WindowStyle Hidden -Wait -PassThru
+            if ($result.ExitCode -ne 0) { throw "msiexec $action failed with exit code $($result.ExitCode)." }
+          }
+          $install = Join-Path $env:LOCALAPPDATA 'Programs/TaskMan'
+          $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'TaskMan'
+          $ramFolder = Join-Path $install 'ramtaskman'
+          $cpuFolder = Join-Path $install 'cputaskman'
+          [string] $originalPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          Invoke-TaskManMsi '/i'
+          try {
+            $userPath = [Environment]::GetEnvironmentVariable('Path', 'User').Split(';').TrimEnd('\')
+            if ($userPath -notcontains $ramFolder) { throw 'RAM TaskMan is missing from the user PATH.' }
+            $expected = & './ramtaskman/.venv/Scripts/ramtaskman.exe' --version
+            $actual = & (Join-Path $ramFolder 'ramtaskman.exe') --version
+            if ($actual -ne $expected) { throw 'Installed RAM TaskMan version differs from source.' }
+            if (!(Test-Path -LiteralPath (Join-Path $menu 'RAM TaskMan.lnk'))) { throw 'Missing RAM TaskMan shortcut.' }
+            if (($userPath -contains $cpuFolder) -or (Test-Path -LiteralPath $cpuFolder) -or
+                (Test-Path -LiteralPath (Join-Path $menu 'CPU TaskMan.lnk'))) {
+              throw 'TaskMan MSI installed archived CPU TaskMan components.'
+            }
+          } finally {
+            Invoke-TaskManMsi '/x'
+          }
+          [string] $restoredPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if ($restoredPath.TrimEnd(';') -cne $originalPath.TrimEnd(';') -or (Test-Path $install) -or (Test-Path $menu)) {
+            throw 'TaskMan uninstall left files, shortcuts or PATH changes behind.'
+          }
+      - name: Build and verify TaskMan Debian package
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          ramtaskman/.venv/bin/python -B tools/build_release.py --deb \
+            --ram-python ramtaskman/.venv/bin/python
+          package=(dist/release/taskman_*_amd64.deb)
+          version=$(dpkg-deb -f "${package[0]}" Version)
+          sudo apt-get install -y "./${package[0]}"
+          trap 'sudo apt-get remove -y taskman' EXIT
+          test "$(dpkg-query -W -f='${Version}' taskman)" = "$version"
+          test "$(/usr/bin/ramtaskman --version)" = "$(ramtaskman/.venv/bin/ramtaskman --version)"
+          test "$(/usr/bin/rtm --version)" = "$(ramtaskman/.venv/bin/ramtaskman --version)"
+          test ! -e /opt/taskman/cputaskman
+          test ! -e /usr/bin/cputaskman
+          test ! -L /usr/bin/cputaskman
+          sudo apt-get remove -y taskman
+          trap - EXIT
+          test ! -e /opt/taskman/ramtaskman/ramtaskman
+          test ! -L /usr/bin/rtm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taskman-suite-${{ matrix.platform }}
+          path: dist/release/*
+          if-no-files-found: error
+          retention-days: 30
+
   publish:
     name: Publish verified release
-    needs: [checks, package]
+    needs: [checks, package, suite]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -97,13 +187,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: ramtaskman-*
+          pattern: '{ramtaskman,taskman-suite}-*'
           path: release-assets
           merge-multiple: true
       - name: Publish release assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          title=$(sed -n '1s/^# //p' ramtaskman/packaging/RELEASE_NOTES.md)
           gh release create "$GITHUB_REF_NAME" release-assets/* --verify-tag \
-            --title "ramtaskman $GITHUB_REF_NAME" \
+            --title "$title" \
             --notes-file ramtaskman/packaging/RELEASE_NOTES.md

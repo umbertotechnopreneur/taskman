@@ -23,23 +23,27 @@ La estructura visual de gputaskman, adaptada a la memoria de Linux, Windows y ma
 
 **Aplicación:** en Linux un cgroup systemd explícito identifica la instancia de la app, incluso con auxiliares de distintos ejecutables. Usuarios e instancias diferentes permanecen separados. Sin esa identidad, también en Windows/macOS, se agrupa por usuario + ejecutable o, si no se puede leer la ruta, por usuario + nombre como heurística. El inspector indica el método.
 
-**Búsqueda y filtros:** **/** busca nombre, ejecutable o PID exacto; **f** elige usuario y estado de memoria (**con swap** o **datos parciales**). Los filtros se combinan. Una app coincide si uno de sus procesos cumple la búsqueda o el estado, pero su total conserva todos los miembros. Los filtros permanecen en la vista de procesos. Actúan antes del límite Top 30; gráficos y panel describen todo el sistema. **Intro** desde la búsqueda vuelve a la tabla. **Esc** en los controles o **Reset** limpia filtros; **Esc** en la tabla de procesos vuelve a apps conservándolos. Datos parciales solo considera contadores compatibles; swap desconocida no significa swap usada.
+**Búsqueda y filtros:** **/** busca nombre, ejecutable o PID exacto; **f** elige usuario y estado de memoria (**datos parciales** y, en Linux, **con swap**). Los filtros se combinan. Una app coincide si uno de sus procesos cumple la búsqueda o el estado, pero su total conserva todos los miembros. Los filtros permanecen en la vista de procesos. Actúan antes del límite Top 30; gráficos y panel describen todo el sistema. **Intro** desde la búsqueda vuelve a la tabla. **Esc** en los controles o **Reset** limpia filtros; **Esc** en la tabla de procesos vuelve a apps conservándolos. Datos parciales solo considera contadores compatibles; swap desconocida no significa swap usada.
 
 **d** abre el detalle RAM del grupo o proceso: PSS anónima/archivo/shmem, privada y compartida clean/dirty, páginas anónimas, LazyFree y THP. Son campos Linux: en otros sistemas n/a. Las filas son vistas solapadas y no deben sumarse todas. La muestra queda fijada al abrir: cierra y vuelve a abrir para actualizar. **Esc** o **d** cierra el detalle.
 
-**r** o **Intro** sobre un proceso abre el mapa de regiones Linux. En una app, **r** muestra primero sus PID: cada proceso tiene su propio espacio virtual. Las barras de **d** desglosan PSS y RSS por separado; la swap queda fuera de la RAM residente.
+Pulsa **Intro** sobre una app para ver sus procesos. **Intro** o **r** sobre un proceso abre sus regiones de memoria. Cada proceso tiene su propio espacio de direcciones virtuales. Las barras de **d** muestran PSS y RSS por separado.
 
 En el mapa: **v** alterna RSS/direcciones virtuales, **s** ordena, **/** busca archivo o dirección 0x…, **f** filtra tipo/estado, **z** o **Intro** amplía el entorno de la región seleccionada, **r** actualiza y **Esc** limpia filtros/sale del zoom/vuelve. El mapa sigue direcciones virtuales, no marcos físicos. Los huecos se excluyen de la escala virtual y se marcan con │; las regiones menores de un carácter siguen en la tabla. El tipo indica el origen, no el contenido: un archivo puede incluir páginas CoW privadas; solo se etiquetan heap/pila cuando se reconocen. Las muestras se leen bajo demanda e indican antigüedad, duración y límites. Windows: solo intervalos virtuales experimentales; macOS: mapa de regiones no disponible.
 
-En regiones, **b** fija A, **r** recoge B y **c** abre la comparación. Allí **v** cambia la métrica, **s** el orden, **f** filtra el estado y **Ctrl+B** elimina A. **Ctrl+S** guarda muestras; **Ctrl+O** abre un archivo sin conexión. Los archivos contienen metadatos y pueden incluir rutas personales. Datos ausentes y regiones reorganizadas quedan n/a; un mismo intervalo no demuestra la misma asignación ni una fuga de memoria.
+En el mapa de regiones, pulsa **b** para guardar una lectura completa como **Antes**. Haz el cambio que quieras observar y pulsa **c** para medir **Después** y comparar. Si ya tomaste la lectura Después con **r**, **c** la utiliza. **Esc** vuelve al mapa. Allí **v** cambia la métrica, **s** el orden, **f** filtra el estado y **Ctrl+B** elimina Antes. **Ctrl+S** guarda una muestra o dos muestras distintas. **Ctrl+O** abre un archivo sin conexión. Los archivos contienen metadatos y pueden incluir rutas personales. Datos ausentes y regiones reorganizadas quedan n/a; un mismo intervalo no demuestra la misma asignación ni una fuga de memoria.
 
-**n/a no es cero.** El total de una app es n/a si falta un solo valor. Lecturas muestra cobertura PSS/USS. Los totales visibles son sumas parciales de lecturas disponibles y no toda la RAM del sistema. Las lecturas no son atómicas: los procesos pueden cambiar durante el muestreo. Otros usuarios, entornos aislados y permisos procfs pueden impedirlas. No hay elevación automática. HugeTLB no está incluido en los contadores RSS/PSS/USS ordinarios mostrados.
+**n/a no es cero.** El total de una app es n/a si falta un solo valor. La cobertura cuenta los procesos con una lectura para cada contador. Las sumas incluyen todos los procesos medidos aunque la tabla esté filtrada. Las lecturas no son atómicas: los procesos pueden cambiar durante el muestreo. Otros usuarios, entornos aislados y permisos procfs pueden impedirlas. No hay elevación automática. HugeTLB no está incluido en los contadores RSS/PSS/USS ordinarios mostrados.
 
 El programa lee metadatos, no /proc/PID/mem, cmdline, environment ni contenido de las apps.
 
+La vista compacta empieza ordenada por PSS en Linux y por USS en Windows. El pie muestra las acciones de la vista actual.
+
 **g** apps/procesos · **Intro** procesos de la app seleccionada · **Esc** volver a apps
 
-**s** orden · **c** gráfico · **a** todos/primeros 30 · **m** compacto/completo
+**s** ordenar por un contador admitido o por nombre · **c** gráfico · **a** todos/primeros 30 · **m** diagnóstico/compacto
+
+En el diagnóstico completo, pulsa **l** para alternar entre la barra de RAM del sistema, el desglose de USS por aplicación y la vista de solo cifras.
 
 **/** búsqueda · **f** filtros · **d** detalles · **r** regiones · **p** pausa · **?** ayuda · **q** salir
 

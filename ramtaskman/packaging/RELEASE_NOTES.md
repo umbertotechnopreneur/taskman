@@ -1,47 +1,25 @@
-**ramtaskman 0.1.1** adds a per-user Windows installer. The Linux and Windows
-packages include Python and the app dependencies. No .NET installation is needed.
-Native packages target x64.
+# RAM TaskMan 0.1.3
 
-## Monitoring fixes
+RAM TaskMan now opens in full diagnostics. On your first interactive launch, a short guide shows how to switch views, open an application's processes, search, and compare two memory samples. Press `m` to switch between full diagnostics and the compact dashboard.
 
-- After a sampling error, the inspector clears the previous selection and the
-  dashboard shows the error until the next successful sample.
-- With `--measurement-backoff`, an unavailable USS reading no longer counts as a
-  permission denial. Repeatedly denied or slow reads still trigger a delay.
-- Sorting by memory evaluates each row's value once. Measured values run from
-  largest to smallest, with zero-byte readings ahead of `n/a`.
+## What's changed
 
-## Downloads
+- The compact dashboard fits an 80 × 24 terminal. It shows system RAM, the last sample time, measurement coverage, and shortcuts for the current view.
+- Applications are ranked by proportional set size (PSS) on Linux and unique set size (USS) on Windows when those readings are available. If no application can be ranked by memory, the dashboard lists them by name and offers the process view.
+- In the region view, press `b` to mark Before and `c` to capture After when needed and compare. Press `Esc` to go back to the same row. You can save one sample or both for offline review.
+- Experimental Windows region comparisons start with virtual address space. Dashboard updates keep the selection when the table layout and row order stay the same.
+- Interface labels and built-in help have been updated in all ten languages.
+- CPU TaskMan has been archived. The TaskMan-named installers now contain RAM TaskMan and keep their existing package identities.
 
-- **Windows x64 ZIP.** Extract the full folder and run `ramtaskman.exe` in
-  Windows Terminal. The executable is unsigned.
-- **Windows x64 MSI.** Installs for the current user under
-  `%LOCALAPPDATA%\Ram Taskman`, adds a Start menu shortcut and updates the user
-  `PATH`. Open a new terminal after installing. The MSI is unsigned. Remove any
-  earlier per-machine CI build before installing this package. For a silent
-  install, run `msiexec /i ramtaskman-0.1.1-windows-x64.msi /qn /norestart`.
-- **Linux x64 ZIP.** Extract the full folder and run `./ramtaskman`. Requires
-  glibc 2.35+ (Debian 12+ or Ubuntu 22.04+). Use `chmod +x ramtaskman` if your
-  extractor drops executable permissions.
-- **Debian amd64.** Run `sudo apt install ./ramtaskman_0.1.1_amd64.deb`, then
-  `ramtaskman` or `rtm`.
+## Downloads and upgrades
 
-The native packages include `START_HERE.md` and the Windows screenshots.
+| Use | Windows x64 | Linux x64 |
+| --- | --- | --- |
+| Standalone RAM TaskMan | `ramtaskman-0.1.3-windows-x64.msi` or portable ZIP | `ramtaskman_0.1.3_amd64.deb` or portable ZIP |
+| Upgrade an existing TaskMan installation | `taskman-0.1.3-windows-x64.msi` | `taskman_0.1.3_amd64.deb` |
 
-Use `--language en` for English. Includes ten languages, system RAM/history,
-application grouping, RSS/PSS/USS where available, regions, A/B comparison and
-offline captures. Enter a RAM price with `--ram-price` to see each app's share
-of hardware cost. There is no automatic price feed.
+The Windows MSI installs for the current user. Open **RAM TaskMan** from Start or run `ramtaskman` in a new terminal. Windows packages built in GitHub Actions are unsigned.
 
-All archives include Python/dependency notices and original MIT credits. Thank
-you to Scott Hanselman and GPU Taskman for the original UI and inspiration.
-[VibeWare manifesto](https://umbertogiacobbi.biz/vibeware/manifesto).
+Linux portable bundles require glibc 2.35 or later. The TaskMan Debian package can replace the standalone RAM TaskMan Debian package through apt. Native downloads include Python and the app's dependencies. SHA-256 checksums and Python source distributions are also available.
 
-The release workflow runs the Linux/Windows test matrix, verifies the extracted
-ZIPs, checks the installed Debian package, and verifies installation, user `PATH`,
-the Start menu shortcut and removal of the Windows MSI.
-This version is experimental; missing readings appear as `n/a`. macOS
-remains experimental, untested and unvalidated, with no package or CI job.
-
-Per-file SHA-256 checksums accompany the downloads. Source wheel and source
-archive are also attached for contributors.
+Development and verification cover Windows and Linux. The macOS backend remains experimental.
