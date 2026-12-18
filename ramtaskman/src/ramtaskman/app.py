@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import os
 from collections import deque
+from collections.abc import Sequence
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
@@ -24,6 +25,7 @@ from . import support_diagnostics
 from .valuation import RamPrice, value_text
 from .models import ApplicationMemory, ProcessMemory, Snapshot, SystemMemory
 from .filters import RowFilter, owner_options
+from .dashboard_table import MEMORY_SORTS, MemoryRow, TableColumn, rank_rows, row_metric, table_cells
 from .detail import breakdown_summary, detail_content
 from .report import size
 from .ram_bar import SystemRamBar
@@ -211,7 +213,7 @@ class RamTaskManager(App):
         Binding('g', 'toggle_group', 'Apps/PIDs'), Binding('f', 'filters', 'Filter'),
         Binding('d', 'detail', 'Detail'), Binding('r', 'regions', 'Regions'),
     ]
-    SORTS = ('pss', 'uss', 'rss', 'swap', 'swap_pss', 'name')
+    SORTS = (*MEMORY_SORTS, 'name')
     MEMORY_BAR_MODES = ('system', 'apps', 'hidden')
     CHART_COLORS = {
         'RAM': '#60a5fa', 'PSS visible': '#4ade80', 'USS visible': '#a78bfa',
@@ -246,7 +248,7 @@ class RamTaskManager(App):
         self.monitoring = slim
         self.memory_bars = self.MEMORY_BAR_MODES[0]
         self.selected_key: str | None = None
-        self.rows: dict[str, ProcessMemory | ApplicationMemory] = {}
+        self.rows: dict[str, MemoryRow] = {}
         self.histories = {name: deque(maxlen=60) for name in self.CHARTS}
         self.row_filter = RowFilter()
         self.filters_open = False
@@ -254,7 +256,7 @@ class RamTaskManager(App):
         self._memory_options: tuple[str, ...] = ('all', 'swap', 'partial')
         self._updating_filters = False
         self._row_generation = 0
-        self._columns: tuple[tuple[str, str, int | None], ...] = ()
+        self._columns: tuple[TableColumn, ...] = ()
         self._cells: dict[str, tuple[str | Text, ...]] = {}
 
     def action_about(self) -> None:
@@ -540,10 +542,6 @@ class RamTaskManager(App):
         self.query_one('#chart-note', Static).update(
             self.tr('chart_note', interval=f'{self.interval:g}'))
 
-    @staticmethod
-    def metric(row: ProcessMemory | ApplicationMemory, metric: str) -> int | None:
-        return row.total(metric) if isinstance(row, ApplicationMemory) else getattr(row, metric)
-
     def supported_sorts(self) -> tuple[str, ...]:
         unsupported = self.snap.unsupported if self.snap else {}
         return tuple(name for name in self.SORTS if name not in unsupported)
@@ -552,7 +550,7 @@ class RamTaskManager(App):
         metric = self.SORTS[self.sort_idx]
         return self.supported_sorts()[0] if metric == 'name' else metric
 
-    def table_columns(self, primary: str, sort: str) -> tuple[tuple[str, str, int | None], ...]:
+    def table_columns(self, primary: str, sort: str) -> tuple[TableColumn, ...]:
         name = self.tr('process' if self.process_view else 'application')
         name += ' ↑' if sort == 'name' else ''
         primary_label = self.tr('ram_' + primary) if primary in ('pss', 'uss') else primary.upper()
@@ -573,78 +571,30 @@ class RamTaskManager(App):
             columns.extend((('readings', self.tr('readings_col'), None), ('inside', self.tr('inside'), None)))
         return tuple(columns)
 
-    def table_cells(self, row: ProcessMemory | ApplicationMemory,
-                    columns: tuple[tuple[str, str, int | None], ...]) -> tuple[str | Text, ...]:
-        grouped = isinstance(row, ApplicationMemory)
-        processes = row.processes if grouped else [row]
-        values = []
-        for key, _, width in columns:
-            if key == 'app':
-                label = Text(row.name)
-                label.truncate(width, overflow='ellipsis')
-                value = label
-            elif key == 'pid':
-                value = str(len(processes) if grouped else row.pid).rjust(width)
-            elif key in self.SORTS[:-1]:
-                value = size(self.metric(row, key))
-                if width is not None:
-                    value = value.rjust(width)
-            elif key == 'ram_value':
-                value = value_text(row, self.snap, self.ram_price)
-            elif key == 'user':
-                value = Text(str(row.uid) if row.uid is not None else (row.user or 'n/a'))
-            elif key == 'pss_pct':
-                pss = self.metric(row, 'pss')
-                total = self.snap.system.total
-                value = f'{100 * pss / total:.1f}' if pss is not None and total else 'n/a'
-            elif key == 'readings':
-                metrics = self.supported_sorts()[:-1]
-                value = ' '.join(f'{name.upper()} {sum(getattr(p, name) is not None for p in processes)}/{len(processes)}'
-                                 for name in ('pss', 'uss') if name in metrics)
-            else:
-                if grouped:
-                    info = self.tr('group_' + row.grouping)
-                    if not row.membership_complete:
-                        info += ' · ' + self.tr('group_incomplete')
-                else:
-                    source = 'smaps_rollup' if self.snap.platform == 'linux' else 'psutil: RSS / USS'
-                    info = localize(row.reason, self.language) if row.reason else source
-                value = Text(info)
-            values.append(value)
-        return tuple(values)
-
     def render_table(self) -> None:
         if not self.snap:
             return
-        rows = self._applications
+        candidates: Sequence[MemoryRow] = self._applications
         if self.process_view:
-            rows = ([p for a in rows if a.key == self.app_filter for p in a.processes]
-                    if self.app_filter else self.snap.processes)
-        total = len(rows)
-        rows = [row for row in rows if self.row_filter.matches(row, self.snap.unsupported)]
-        matching = len(rows)
+            candidates = ([p for a in self._applications if a.key == self.app_filter for p in a.processes]
+                          if self.app_filter else self.snap.processes)
         metric = self.SORTS[self.sort_idx]
-        sizes = {row.key: self.metric(row, metric) for row in rows} if metric != 'name' else {}
-        ranking_missing = bool(sizes) and all(amount is None for amount in sizes.values())
-        if metric == 'name' or ranking_missing:
-            rows.sort(key=lambda row: (row.name.lower(), row.key))
-        else:
-            def by_memory(row: ProcessMemory | ApplicationMemory) -> tuple[bool, int, str]:
-                measured_bytes = sizes[row.key]
-                if measured_bytes is None:
-                    return True, 0, row.key
-                return False, -measured_bytes, row.key
-
-            rows.sort(key=by_memory)
-        if not self.show_all and not ranking_missing:
-            rows = rows[:30]
+        ranked = rank_rows(candidates, self.snap.unsupported, self.row_filter,
+                           metric=metric, show_all=self.show_all)
+        rows = ranked.rows
+        total, matching, ranking_missing = ranked.total, ranked.matching, ranked.ranking_missing
         previous_keys = tuple(self.rows)
         self.rows = {r.key: r for r in rows}
         selected = self.selected_key
         table = self.query_one('#procs', DataTable)
         sort = 'name' if ranking_missing else metric
         columns = self.table_columns(self.primary_metric(), sort)
-        cells = {key: self.table_cells(row, columns) for key, row in self.rows.items()}
+        metrics = self.supported_sorts()[:-1]
+        cells = {
+            key: table_cells(row, columns, self.snap, supported_metrics=metrics,
+                             ram_price=self.ram_price, language=self.language)
+            for key, row in self.rows.items()
+        }
         if columns != self._columns or tuple(self.rows) != previous_keys:
             columns_changed = columns != self._columns
             table.clear(columns=columns_changed)
@@ -710,7 +660,7 @@ class RamTaskManager(App):
                                           measured=sum(getattr(p, available) is not None for p in processes),
                                           total=len(processes)), style='grey70'))
             return
-        counters = '  '.join(f'{m.upper()} {size(self.metric(row, m))}' for m in self.SORTS[:-1])
+        counters = '  '.join(f'{m.upper()} {size(row_metric(row, m))}' for m in self.SORTS[:-1])
         if self.ram_price:
             basis = 'PSS' if self.snap.platform == 'linux' else 'USS'
             counters += '\n' + self.tr('ram_monthly' if self.ram_price.months else 'ram_value') + ': ' + value_text(row, self.snap, self.ram_price) + ' · ' + basis

@@ -5,6 +5,7 @@ from unittest.mock import patch
 import psutil
 
 from ramtaskman.collector import Collector
+from ramtaskman.measurement_scheduler import MeasurementScheduler
 from ramtaskman.models import ProcessMemory, SystemMemory
 from ramtaskman.report import to_dict
 from ramtaskman.detail import breakdown_total, detail_bars
@@ -188,14 +189,14 @@ class BudgetTests(unittest.TestCase):
         self.assertEqual(backend.attempts, [1, 2, 1, 2, 2])
 
     def test_backoff_never_exceeds_eight_wait_cycles_and_fast_read_resets(self):
-        collector = Collector(backend=Backend(), max_measurements=1, measurement_backoff=True)
+        scheduler = MeasurementScheduler()
         key = (1, 2.)
         for cycle in range(1, 30):
-            collector._cycle = cycle
-            collector._record_cost(key, 1., denied=True)
-            self.assertLessEqual(collector._backoff[key][1] - cycle - 1, 8)
-        collector._record_cost(key, .001, denied=False)
-        self.assertNotIn(key, collector._backoff)
+            scheduler.schedule([key], 1, enumeration_complete=True, selected_priority=False, measurement_backoff=True)
+            scheduler.record_cost(key, 1., denied=True, measurement_backoff=True, slow_seconds=.25)
+            self.assertLessEqual(scheduler._backoff[key][1] - cycle - 1, 8)
+        scheduler.record_cost(key, .001, denied=False, measurement_backoff=True, slow_seconds=.25)
+        self.assertNotIn(key, scheduler._backoff)
 
     def test_optional_policies_require_budget_and_replay_conflicts(self):
         from ramtaskman.cli import main
@@ -282,29 +283,30 @@ class PriorityUITests(unittest.IsolatedAsyncioTestCase):
         from test_memory import fixture
         backend = Backend()
         collector = Collector(backend=backend, max_measurements=2, selected_priority=True)
+        scheduler = collector._scheduler
         app = RamTaskManager(collector=collector, live=False)
         async with app.run_test(size=(80, 24)) as pilot:
             app.apply(fixture())
             await pilot.pause()
-            self.assertIsNone(collector._priority_key)  # app group selected
+            self.assertIsNone(scheduler._priority_key)  # app group selected
             await pilot.press('enter')
             await pilot.pause()
             selected = app.rows[app.selected_key]
-            self.assertEqual(collector._priority_key, (selected.pid, selected.started_at))
+            self.assertEqual(scheduler._priority_key, (selected.pid, selected.started_at))
             await pilot.press('down')
             await pilot.pause()
             selected = app.rows[app.selected_key]
-            self.assertEqual(collector._priority_key, (selected.pid, selected.started_at))
+            self.assertEqual(scheduler._priority_key, (selected.pid, selected.started_at))
             app.show_error('sample unavailable')
             await pilot.pause()
-            self.assertIsNone(collector._priority_key)
+            self.assertIsNone(scheduler._priority_key)
             app.apply(fixture())
             await pilot.pause()
             selected = app.rows[app.selected_key]
-            self.assertEqual(collector._priority_key, (selected.pid, selected.started_at))
+            self.assertEqual(scheduler._priority_key, (selected.pid, selected.started_at))
             await pilot.press('escape')
             await pilot.pause()
-            self.assertIsNone(collector._priority_key)
+            self.assertIsNone(scheduler._priority_key)
 
 
 if __name__ == '__main__':
