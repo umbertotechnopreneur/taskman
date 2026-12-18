@@ -439,7 +439,7 @@
   "ram_monthly": "RAM/mes",
   "ram_value_note": "Cuota de hardware, no factura. PSS reparte memoria compartida; USS la excluye.",
   "about_title": "Acerca de",
-  "about_body": "**Umberto Giacobbi · VibeWare**\n\nHuman Intent, AI Execution, Plenty of Token\n\n[umbertogiacobbi.biz](https://umbertogiacobbi.biz) · [VibeWare](https://umbertogiacobbi.biz/vibeware/manifesto)\n\nGracias a **Scott Hanselman** por GPU Taskman y la inspiración. Ram Taskman adapta partes de su interfaz y funciones al seguimiento de la RAM. Proyecto independiente; se conservan la licencia MIT y la atribución originales.\n\n[Scott Hanselman](https://www.hanselman.com) · [GPU Taskman](https://github.com/shanselman/gputaskman) · [MIT / source credits](https://github.com/umbertotechnopreneur/VibeKit/blob/main/Apps/RamTaskman/docs/upstream.md)\n\n[Source](https://github.com/umbertotechnopreneur/VibeKit/tree/main/Apps/RamTaskman)",
+  "about_body": "**Umberto Giacobbi** · [umbertogiacobbi.biz](https://umbertogiacobbi.biz)\n\n[VibeWare](https://umbertogiacobbi.biz/vibeware/manifesto)\n\nGracias a **Scott Hanselman** por GPU Taskman y la inspiración. Ram Taskman adapta partes de su interfaz y funciones al seguimiento de la RAM. Proyecto independiente; se conservan la licencia MIT y la atribución originales.\n\n[Scott Hanselman](https://www.hanselman.com) · [GPU Taskman](https://github.com/shanselman/gputaskman) · [MIT / source credits](https://github.com/umbertotechnopreneur/taskman/blob/main/ramtaskman/docs/upstream.md)\n\n[Source](https://github.com/umbertotechnopreneur/taskman/tree/main/ramtaskman)",
   "support_email": "Enviar diagnóstico por correo…",
   "support_preparing": "Preparando el ZIP de diagnóstico…",
   "support_saved": "ZIP de diagnóstico guardado en {path}",
@@ -455,5 +455,14 @@
   "ram_invalid_months": "Los meses de reparto deben ser un entero positivo",
   "ram_invalid_capacity": "La capacidad RAM debe ser finita, positiva y como máximo 2^30 GiB",
   "cli_ram_price_required": "Las opciones de valoración RAM requieren --ram-price",
-  "cli_ram_live_required": "La valoración RAM requiere una muestra del sistema en vivo, no una captura de regiones"
+  "cli_ram_live_required": "La valoración RAM requiere una muestra del sistema en vivo, no una captura de regiones",
+  "theme_title": "Temas",
+  "theme_keys": "←/→ Tema · ↑/↓ Dónde aplicar · Intro Confirmar · Esc Cancelar. Con el selector enfocado, Espacio abre la lista.",
+  "theme_preview": "Elige un tema para previsualizar",
+  "theme_local": "Guardar para esta aplicación",
+  "theme_common": "Establecer el tema común",
+  "theme_follow": "Usar el tema común",
+  "theme_error": "No se pudo guardar el tema. {error}",
+  "theme_partial": "Se guardó el tema común. No se pudo eliminar el tema de esta aplicación. {error}",
+  "help_shortcuts": "Atajos de teclado"
 }

@@ -41,10 +41,11 @@ The compact view starts sorted by PSS on Linux and USS on Windows. The footer sh
 
 **g** apps/processes · **Enter** selected app's processes · **Esc** back to apps
 
-**s** sort by a supported counter or name · **c** chart · **a** all/top 30 · **m** diagnostics/compact
+**s** sort by a supported counter or name · **c** chart · **U** all/top 30 · **m** diagnostics/compact
 
 In full diagnostics, press **l** to cycle through the system RAM bar, the app USS breakdown and numbers only.
 
 **/** search · **f** filters · **d** details · **r** regions · **p** pause · **?** help · **q** quit
+**A** / **F1** About · **T** / **F2** Themes
 
 Charts show the last 60 samples, percentages on a 0–100 scale. Blank space means missing data. The interval is a pause after sampling; actual elapsed time also includes the scan.

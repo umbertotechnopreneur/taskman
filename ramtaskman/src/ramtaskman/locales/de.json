@@ -439,7 +439,7 @@
   "ram_monthly": "RAM/Monat",
   "ram_value_note": "Hardwareanteil, keine Rechnung. PSS verteilt gemeinsamen Speicher; USS schließt ihn aus.",
   "about_title": "Über",
-  "about_body": "**Umberto Giacobbi · VibeWare**\n\nHuman Intent, AI Execution, Plenty of Token\n\n[umbertogiacobbi.biz](https://umbertogiacobbi.biz) · [VibeWare](https://umbertogiacobbi.biz/vibeware/manifesto)\n\nDanke an **Scott Hanselman** für GPU Taskman und die Inspiration. Ram Taskman passt Teile seiner Oberfläche und Hilfsfunktionen zur RAM-Überwachung an. Unabhängiges Projekt; ursprüngliche MIT-Lizenz und Namensnennung bleiben erhalten.\n\n[Scott Hanselman](https://www.hanselman.com) · [GPU Taskman](https://github.com/shanselman/gputaskman) · [MIT / source credits](https://github.com/umbertotechnopreneur/VibeKit/blob/main/Apps/RamTaskman/docs/upstream.md)\n\n[Source](https://github.com/umbertotechnopreneur/VibeKit/tree/main/Apps/RamTaskman)",
+  "about_body": "**Umberto Giacobbi** · [umbertogiacobbi.biz](https://umbertogiacobbi.biz)\n\n[VibeWare](https://umbertogiacobbi.biz/vibeware/manifesto)\n\nDanke an **Scott Hanselman** für GPU Taskman und die Inspiration. Ram Taskman passt Teile seiner Oberfläche und Hilfsfunktionen zur RAM-Überwachung an. Unabhängiges Projekt; ursprüngliche MIT-Lizenz und Namensnennung bleiben erhalten.\n\n[Scott Hanselman](https://www.hanselman.com) · [GPU Taskman](https://github.com/shanselman/gputaskman) · [MIT / source credits](https://github.com/umbertotechnopreneur/taskman/blob/main/ramtaskman/docs/upstream.md)\n\n[Source](https://github.com/umbertotechnopreneur/taskman/tree/main/ramtaskman)",
   "support_email": "Diagnose per E-Mail…",
   "support_preparing": "Diagnose-ZIP wird vorbereitet…",
   "support_saved": "Diagnose-ZIP gespeichert unter {path}",
@@ -455,5 +455,14 @@
   "ram_invalid_months": "Die Anzahl Monate muss eine positive ganze Zahl sein",
   "ram_invalid_capacity": "Die RAM-Kapazität muss endlich, positiv und höchstens 2^30 GiB sein",
   "cli_ram_price_required": "Die Optionen zur RAM-Bewertung erfordern --ram-price",
-  "cli_ram_live_required": "Die RAM-Bewertung erfordert eine Live-Systemmessung, keine Regionsaufnahme"
+  "cli_ram_live_required": "Die RAM-Bewertung erfordert eine Live-Systemmessung, keine Regionsaufnahme",
+  "theme_title": "Designs",
+  "theme_keys": "←/→ Design · ↑/↓ Geltungsbereich · Enter Bestätigen · Esc Abbrechen. Bei fokussierter Auswahl öffnet die Leertaste die Liste.",
+  "theme_preview": "Design für die Vorschau auswählen",
+  "theme_local": "Für diese App speichern",
+  "theme_common": "Gemeinsames Design festlegen",
+  "theme_follow": "Gemeinsames Design verwenden",
+  "theme_error": "Das Design konnte nicht gespeichert werden. {error}",
+  "theme_partial": "Gemeinsames Design gespeichert. Das App-Design konnte nicht entfernt werden. {error}",
+  "help_shortcuts": "Tastenkürzel"
 }

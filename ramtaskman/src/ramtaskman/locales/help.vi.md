@@ -41,10 +41,11 @@ Chế độ gọn ban đầu sắp xếp theo PSS trên Linux và theo USS trên
 
 **g** ứng dụng/tiến trình · **Enter** tiến trình của ứng dụng đã chọn · **Esc** về ứng dụng
 
-**s** sắp xếp theo bộ đếm được hỗ trợ hoặc theo tên · **c** biểu đồ · **a** tất cả/30 đầu · **m** chẩn đoán/gọn
+**s** sắp xếp theo bộ đếm được hỗ trợ hoặc theo tên · **c** biểu đồ · **U** tất cả/30 đầu · **m** chẩn đoán/gọn
 
 Trong phần chẩn đoán đầy đủ, nhấn **l** để chuyển giữa thanh RAM hệ thống, phân bổ USS theo ứng dụng và chế độ chỉ hiện số liệu.
 
 **/** tìm kiếm · **f** bộ lọc · **d** chi tiết · **r** vùng nhớ · **p** tạm dừng · **?** trợ giúp · **q** thoát
+**A** / **F1** Thông tin · **T** / **F2** Giao diện
 
 Biểu đồ hiển thị 60 mẫu gần nhất, phần trăm trên thang 0–100. Khoảng trắng nghĩa là thiếu dữ liệu. Khoảng lấy mẫu là thời gian nghỉ sau phép đo; chu kỳ thực còn gồm thời gian quét.

@@ -14,7 +14,7 @@ from textual.worker import get_current_worker
 
 from .capture_io import CaptureFormatError, load_capture, save_capture
 from .i18n import translate
-from .localized_screen import LocalizedModalScreen
+from .localized_screen import APPEARANCE_BINDINGS, LocalizedModalScreen
 from .messages import error_text, localize
 
 
@@ -28,7 +28,7 @@ class _LocalizedCaptureScreen(LocalizedModalScreen):
 
 class CaptureSaveScreen(_LocalizedCaptureScreen):
     """Save a snapshot to an explicitly chosen path, confirming replacement separately."""
-    BINDINGS = [Binding('escape', 'cancel', 'Annulla')]
+    BINDINGS = [Binding('escape', 'cancel', 'Annulla'), *APPEARANCE_BINDINGS]
     DEFAULT_CSS = '''
     CaptureSaveScreen { align: center middle; }
     CaptureSaveScreen > Vertical { width: 90; max-width: 95%; height: auto; max-height: 90%; border: round $accent; background: $surface; padding: 1 2; }
@@ -139,7 +139,7 @@ class CaptureSaveScreen(_LocalizedCaptureScreen):
 
 class CaptureOpenScreen(_LocalizedCaptureScreen):
     """Select and validate a bounded capture in a worker; returns CaptureFile or None."""
-    BINDINGS = [Binding('escape', 'cancel', 'Annulla')]
+    BINDINGS = [Binding('escape', 'cancel', 'Annulla'), *APPEARANCE_BINDINGS]
     DEFAULT_CSS = '''
     CaptureOpenScreen { align: center middle; }
     CaptureOpenScreen > Vertical { width: 90; max-width: 95%; height: auto; max-height: 90%; border: round $secondary; background: $surface; padding: 1 2; }

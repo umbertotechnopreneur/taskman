@@ -44,6 +44,10 @@ or USS on Windows by default.
 | Cycle the system RAM bar, app USS breakdown and numbers only | `l` in diagnostics |
 | See processes in the selected application | `Enter` |
 | Switch between applications and all processes | `g` |
+| Show all entries or the first 30 | `U` |
+| Pause or resume sampling | `P` |
+| Open About | `A` or `F1` |
+| Preview and choose a theme | `T` or `F2` |
 | Search by name, executable or PID | `/` |
 | Inspect memory details for a row | `d` |
 | Open a process's memory regions | `r` on a process |

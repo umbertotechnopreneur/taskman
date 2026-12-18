@@ -118,15 +118,16 @@ Sources: [psutil 7.2](https://psutil.io/7.2/#psutil.Process.memory_full_info),
 | g | Toggle applications / all processes |
 | s | Cycle through supported memory counters and name |
 | c / Charts selector | Switch charts |
-| a | All / top 30 in the current sort order |
+| U | All / top 30 in the current sort order |
 | m | Open diagnostics or return to the compact dashboard |
 | l | In diagnostics, switch between the system RAM bar, the app USS breakdown and numbers only |
 | / | Search name, executable path or exact PID |
 | f | Open user and memory-state filters |
 | d | Memory details for the selected group or process |
-| p | Pause / resume |
+| P | Pause / resume |
 | ? | Explain metrics |
-| F1 | About, author and original credits; Esc returns to monitoring |
+| A / F1 | Open About to see the author and original credits. Esc closes it. |
+| T / F2 | Preview or choose a theme. Esc cancels. |
 | q | Quit the program |
 
 Quitting the program does not close the desktop session.
@@ -167,7 +168,7 @@ other applications. Samples are sequential, not atomic.
 The value column follows current measurements during monitoring; the inspector
 identifies the metric used. JSON adds `ram_valuation` only when requested.
 
-Press **F1** for About: VibeWare, Umberto Giacobbi, website, thanks to Scott Hanselman
+Press **A** or **F1** for About: VibeWare, Umberto Giacobbi, website, thanks to Scott Hanselman
 and references to the MIT provenance. Esc closes About without stopping monitoring.
 
 ## System RAM bar

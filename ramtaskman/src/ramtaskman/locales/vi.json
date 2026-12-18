@@ -439,7 +439,7 @@
   "ram_monthly": "RAM/tháng",
   "ram_value_note": "Phân bổ phần cứng, không phải hóa đơn. PSS chia bộ nhớ chung; USS loại trừ.",
   "about_title": "Giới thiệu",
-  "about_body": "**Umberto Giacobbi · VibeWare**\n\nHuman Intent, AI Execution, Plenty of Token\n\n[umbertogiacobbi.biz](https://umbertogiacobbi.biz) · [VibeWare](https://umbertogiacobbi.biz/vibeware/manifesto)\n\nCảm ơn **Scott Hanselman** vì GPU Taskman và nguồn cảm hứng. Ram Taskman điều chỉnh một phần giao diện và hàm hỗ trợ để theo dõi RAM. Dự án độc lập; giữ nguyên giấy phép MIT và ghi nhận tác giả gốc.\n\n[Scott Hanselman](https://www.hanselman.com) · [GPU Taskman](https://github.com/shanselman/gputaskman) · [MIT / source credits](https://github.com/umbertotechnopreneur/VibeKit/blob/main/Apps/RamTaskman/docs/upstream.md)\n\n[Source](https://github.com/umbertotechnopreneur/VibeKit/tree/main/Apps/RamTaskman)",
+  "about_body": "**Umberto Giacobbi** · [umbertogiacobbi.biz](https://umbertogiacobbi.biz)\n\n[VibeWare](https://umbertogiacobbi.biz/vibeware/manifesto)\n\nCảm ơn **Scott Hanselman** vì GPU Taskman và nguồn cảm hứng. Ram Taskman điều chỉnh một phần giao diện và hàm hỗ trợ để theo dõi RAM. Dự án độc lập; giữ nguyên giấy phép MIT và ghi nhận tác giả gốc.\n\n[Scott Hanselman](https://www.hanselman.com) · [GPU Taskman](https://github.com/shanselman/gputaskman) · [MIT / source credits](https://github.com/umbertotechnopreneur/taskman/blob/main/ramtaskman/docs/upstream.md)\n\n[Source](https://github.com/umbertotechnopreneur/taskman/tree/main/ramtaskman)",
   "support_email": "Gửi chẩn đoán qua email…",
   "support_preparing": "Đang chuẩn bị tệp ZIP chẩn đoán…",
   "support_saved": "Đã lưu tệp ZIP chẩn đoán tại {path}",
@@ -455,5 +455,14 @@
   "ram_invalid_months": "Số tháng phân bổ phải là số nguyên dương",
   "ram_invalid_capacity": "Dung lượng RAM phải hữu hạn, dương và không quá 2^30 GiB",
   "cli_ram_price_required": "Các tùy chọn định giá RAM yêu cầu --ram-price",
-  "cli_ram_live_required": "Định giá RAM yêu cầu mẫu hệ thống trực tiếp, không phải bản chụp vùng nhớ"
+  "cli_ram_live_required": "Định giá RAM yêu cầu mẫu hệ thống trực tiếp, không phải bản chụp vùng nhớ",
+  "theme_title": "Giao diện",
+  "theme_keys": "←/→ Giao diện · ↑/↓ Phạm vi áp dụng · Enter Xác nhận · Esc Hủy. Nhấn phím cách khi bộ chọn có tiêu điểm để mở danh sách.",
+  "theme_preview": "Chọn giao diện để xem trước",
+  "theme_local": "Lưu cho ứng dụng này",
+  "theme_common": "Đặt giao diện dùng chung",
+  "theme_follow": "Dùng giao diện chung",
+  "theme_error": "Không thể lưu giao diện. {error}",
+  "theme_partial": "Đã lưu giao diện chung. Không thể xóa giao diện riêng của ứng dụng. {error}",
+  "help_shortcuts": "Phím tắt"
 }

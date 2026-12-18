@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import webbrowser
 from collections import deque
 from collections.abc import Sequence
 from dataclasses import replace
@@ -16,11 +17,12 @@ from rich.text import Text
 from textual import work
 from textual.app import App, ComposeResult
 from textual.binding import ActiveBinding, Binding
-from textual.containers import Horizontal, Vertical, VerticalScroll
-from textual.widgets import Button, DataTable, Footer, Input, Markdown, Select, Static
+from textual.containers import Center, Horizontal, Vertical, VerticalScroll
+from textual.widgets import Button, DataTable, Footer, Input, Markdown, Rule, Select, Static
 from textual.worker import get_current_worker
 
 from .collector import Collector
+from .cli_theme import BrandMark, FramedHeading, ThemeScreen, register_palettes
 from . import support_diagnostics
 from .valuation import RamPrice, value_text
 from .models import ApplicationMemory, ProcessMemory, Snapshot, SystemMemory
@@ -33,7 +35,7 @@ from .application_bar import application_uss_bar
 from .region_screen import RegionScreen
 from .widgets import spark
 from .i18n import LANGUAGES, load_help, translate
-from .localized_screen import LocalizedModalScreen, LocalizedScreen
+from .localized_screen import APPEARANCE_BINDINGS, LocalizedModalScreen, LocalizedScreen
 from .messages import error_text, localize, message
 
 
@@ -54,7 +56,7 @@ def welcome_marker() -> Path | None:
 
 class WelcomeScreen(LocalizedModalScreen):
     AUTO_FOCUS = '#welcome-close'
-    BINDINGS = [Binding('enter,escape', 'close', 'Close', show=False)]
+    BINDINGS = [Binding('enter,escape', 'close', 'Close', show=False), *APPEARANCE_BINDINGS]
     DEFAULT_CSS = """
     WelcomeScreen { align: center middle; }
     WelcomeScreen > Vertical {
@@ -95,39 +97,103 @@ class WelcomeScreen(LocalizedModalScreen):
 
 
 class HelpScreen(LocalizedModalScreen):
-    BINDINGS = [Binding('escape,q,question_mark', 'app.pop_screen', 'Close')]
+    BINDINGS = [Binding('escape,q,question_mark', 'app.pop_screen', 'Close'), *APPEARANCE_BINDINGS]
     DEFAULT_CSS = """
     HelpScreen { align: center middle; }
     HelpScreen > VerticalScroll { width: 140; max-width: 95%; height: 85%; border: thick $accent; background: $surface; padding: 1 2; }
     """
 
     def compose(self) -> ComposeResult:
+        tr = self.app.tr
+        shortcuts = Table.grid(expand=True, padding=(0, 1))
+        shortcuts.add_column(style='bold', no_wrap=True)
+        shortcuts.add_column(ratio=1)
+        navigation = 'footer_view_regions' if self.app.process_view else 'footer_view_processes'
+        for key, description in (
+            (tr('welcome_enter'), navigation), ('Esc', 'footer_back'), ('/', 'footer_search'),
+            ('p', 'footer_resume' if self.app.paused else 'footer_pause'),
+            ('m', 'footer_diagnostics' if self.app.monitoring else 'footer_compact'),
+            ('s', 'footer_sort'), ('f', 'footer_filter'), ('d', 'footer_detail'),
+            ('g', 'footer_apps_pids'), ('U', 'footer_all_top'), ('c', 'footer_chart'),
+            ('l', 'footer_memory_bars_' + self.app.next_memory_bars), ('A / F1', 'about_title'),
+            ('T / F2', 'theme_title'), ('q', 'footer_quit'),
+        ):
+            shortcuts.add_row(Text(f'[{key}]'), Text(tr(description)))
         with VerticalScroll():
-            yield Markdown(load_help(getattr(self.app, 'language', 'it')))
+            yield Static(Text(tr('help_shortcuts'), style='bold'), markup=False)
+            yield Static(shortcuts, markup=False)
+            yield Markdown(load_help(self.app.language))
 
 
 class AboutScreen(LocalizedModalScreen):
-    BINDINGS = [Binding('escape,q,f1', 'app.pop_screen', 'Close')]
+    BINDINGS = [
+        Binding('escape,enter,q,a,f1', 'app.pop_screen', 'Close', priority=True),
+        Binding('m', "open_link('manifesto')", show=False),
+        Binding('g', "open_link('source')", show=False),
+        Binding('u', "open_link('website')", show=False),
+        Binding('s', 'support', show=False),
+        Binding('t,f2', 'app.themes', 'Themes', show=False),
+    ]
     DEFAULT_CSS = """
     AboutScreen { align: center middle; }
-    AboutScreen > VerticalScroll { width: 86; max-width: 95%; height: 85%; border: round $accent; background: $surface; padding: 1 2; }
+    AboutScreen > Vertical {
+        width: 94; max-width: 97%; height: 23; max-height: 96%;
+        border: round $accent; background: $surface; padding: 0 2;
+    }
+    AboutScreen VerticalScroll { height: 1fr; }
+    AboutScreen Static { height: auto; }
+    AboutScreen FramedHeading { height: 1; }
+    AboutScreen .about-line { text-align: center; }
+    AboutScreen .about-muted { color: $text-muted; }
+    AboutScreen .about-keys { color: $accent; text-align: center; }
+    AboutScreen #about-rule { height: 1; color: $accent; }
+    AboutScreen #about-close { text-align: center; height: auto; }
+    AboutScreen Button { width: auto; margin: 0 1; }
+    AboutScreen Center { height: auto; }
     """
+    LINKS = {
+        'manifesto': 'https://umbertogiacobbi.biz/vibeware/manifesto',
+        'source': 'https://github.com/umbertotechnopreneur/taskman',
+        'website': 'https://umbertogiacobbi.biz',
+    }
 
     def compose(self) -> ComposeResult:
         from . import __version__
-        with VerticalScroll():
-            yield Static("┌─────────┐\n│ ▄▄▄▄▄▄▄ │\n│ V W   ▣ │\n│ ▄▄▄▄▄▄▄ │\n└─────────┘  VibeWare", markup=False)
-            yield Markdown(f"# Ram Taskman {__version__}\n\n" + self.app.tr('about_body'))
-            if os.name == 'nt':
-                yield Button(self.app.tr('support_email'), id='email-diagnostics')
-                yield Static('', id='support-status', markup=False)
-            yield Button(self.app.tr('footer_close'), id='close-about')
+
+        tr = self.app.tr
+        with Vertical():
+            yield FramedHeading(tr('about_title') + ' RAM TaskMan')
+            with VerticalScroll():
+                yield BrandMark('RAM TaskMan', product=True, centered=True)
+                yield Static(Text(f'RAM TaskMan {__version__}', style='bold'), classes='about-line')
+                yield Static(tr('about_by'), classes='about-line', markup=False)
+                yield Static(tr('about_purpose'), classes='about-line about-muted', markup=False)
+                yield Static(tr('about_family'), classes='about-line', markup=False)
+                yield Static('[M] ' + tr('about_manifesto'), classes='about-keys', markup=False)
+                yield Static('[G] ' + tr('about_source') + '    [U] umbertogiacobbi.biz',
+                             classes='about-keys', markup=False)
+                yield Static('Python · Textual · psutil  │  MIT', classes='about-line about-muted')
+                yield Static(tr('about_provenance'), classes='about-line about-muted', markup=False)
+                if os.name == 'nt':
+                    with Center():
+                        yield Button('[S] ' + tr('support_email'), id='email-diagnostics', compact=True)
+                    yield Static('', id='support-status', markup=False)
+            yield Rule(id='about-rule')
+            yield Static(tr('about_close'), id='about-close', markup=False)
+
+    def action_open_link(self, name: str) -> None:
+        if not webbrowser.open(self.LINKS[name]):
+            self.notify(self.LINKS[name])
 
     async def on_button_pressed(self, event: Button.Pressed) -> None:
-        if event.button.id == 'close-about':
-            self.app.pop_screen()
-        elif event.button.id == 'email-diagnostics':
+        if event.button.id == 'email-diagnostics':
             await self._email_diagnostics(event.button)
+
+    async def action_support(self) -> None:
+        if os.name == 'nt':
+            button = self.query_one('#email-diagnostics', Button)
+            if not button.disabled:
+                await self._email_diagnostics(button)
 
     async def _email_diagnostics(self, button: Button) -> None:
         status = self.query_one('#support-status', Static)
@@ -146,7 +212,7 @@ class AboutScreen(LocalizedModalScreen):
 
 
 class MemoryDetailScreen(LocalizedModalScreen):
-    BINDINGS = [Binding('escape,d,q', 'app.pop_screen', 'Close')]
+    BINDINGS = [Binding('escape,d,q', 'app.pop_screen', 'Close'), *APPEARANCE_BINDINGS]
     DEFAULT_CSS = """
     MemoryDetailScreen { align: center middle; }
     MemoryDetailScreen > VerticalScroll { width: 140; max-width: 95%; height: 85%; border: round $secondary; background: $surface; padding: 1 2; }
@@ -170,18 +236,18 @@ class DashboardScreen(LocalizedScreen):
         bindings = super().active_bindings
         focused = self.focused
         in_filters = focused is not None and any(widget.id == 'filters' for widget in focused.ancestors)
-        visible = {'help', 'search', 'toggle_monitoring', 'quit', 'pause'}
-        if not app.monitoring:
-            visible.add('cycle_memory_bars')
-            if self.size.width >= 120:
-                visible.update(('cycle_sort', 'cycle_chart', 'toggle_all', 'toggle_group', 'filters', 'detail'))
         if in_filters:
-            visible = {'back', 'submit'}
+            priorities = ('submit', 'back', 'about', 'themes')
         else:
-            if app.process_view or app.filters_open:
-                visible.add('back')
+            priorities = []
             if isinstance(focused, DataTable) and app.selected_key is not None:
-                visible.add('select_cursor')
+                priorities.append('select_cursor')
+            if app.process_view or app.filters_open:
+                priorities.append('back')
+            priorities.extend(('help', 'pause', 'about', 'themes', 'toggle_monitoring', 'search'))
+            if not app.monitoring:
+                priorities += ['cycle_memory_bars', 'cycle_chart']
+            priorities += ['quit', 'cycle_sort', 'filters', 'detail', 'toggle_group', 'toggle_all']
         labels = {
             'select_cursor': 'footer_view_regions' if app.process_view else 'footer_view_processes',
             'submit': 'footer_view_results',
@@ -189,14 +255,33 @@ class DashboardScreen(LocalizedScreen):
             'toggle_monitoring': 'footer_compact' if not app.monitoring else 'footer_diagnostics',
             'cycle_memory_bars': f'footer_memory_bars_{app.next_memory_bars}',
             'pause': 'footer_resume' if app.paused else 'footer_pause',
+            'themes': 'theme_title',
         }
+        by_action = {}
         for key, active in bindings.items():
             action = active.binding.action.rsplit('.', 1)[-1]
             description = app.tr(labels[action]) if action in labels else active.binding.description
-            show = action in visible and (active.binding.show or action in {'select_cursor', 'back', 'submit'})
-            binding = replace(active.binding, show=show, description=description)
+            binding = replace(active.binding, show=False, description=description)
             bindings[key] = active._replace(binding=binding)
-        return bindings
+            by_action.setdefault(action, key)
+        if in_filters:
+            by_action.update((action, key) for action, key in (('about', 'f1'), ('themes', 'f2'))
+                             if key in bindings)
+
+        visible = {}
+        remaining = self.size.width
+        for action in priorities:
+            key = by_action.get(action)
+            if key is None:
+                continue
+            active = bindings[key]
+            binding = active.binding
+            # A compact Textual Footer adds one space before the label and one after it.
+            width = cell_len(app.get_key_display(binding)) + cell_len(binding.description) + 2
+            if width <= remaining:
+                visible[key] = active._replace(binding=replace(binding, show=True))
+                remaining -= width
+        return {**visible, **{key: active for key, active in bindings.items() if key not in visible}}
 
 
 class RamTaskManager(App):
@@ -207,9 +292,9 @@ class RamTaskManager(App):
         Binding('m', 'toggle_monitoring', 'Diagnostics'),
         Binding('escape', 'back', 'Back', show=False),
         Binding('p', 'pause', 'Pause'), Binding('q', 'quit', 'Quit'),
-        Binding('f1', 'about', 'About'),
+        Binding('a,f1', 'about', 'About'), Binding('t,f2', 'themes', 'Themes'),
         Binding('s', 'cycle_sort', 'Sort'),
-        Binding('c', 'cycle_chart', 'Chart'), Binding('a', 'toggle_all', 'All/Top'),
+        Binding('c', 'cycle_chart', 'Chart'), Binding('u', 'toggle_all', 'All/Top'),
         Binding('g', 'toggle_group', 'Apps/PIDs'), Binding('f', 'filters', 'Filter'),
         Binding('d', 'detail', 'Detail'), Binding('r', 'regions', 'Regions'),
     ]
@@ -262,6 +347,9 @@ class RamTaskManager(App):
     def action_about(self) -> None:
         self.push_screen(AboutScreen())
 
+    def action_themes(self) -> None:
+        self.push_screen(ThemeScreen(self.default_theme))
+
     def tr(self, key: str, **values: object) -> str:
         return translate(self.language, key, **values)
 
@@ -269,6 +357,8 @@ class RamTaskManager(App):
         return DashboardScreen(id='_default')
 
     def compose(self) -> ComposeResult:
+        yield BrandMark('RAM TaskMan', id='brand', product=True, credit=self.tr('about_by'))
+        yield Static('', id='coverage', markup=False)
         with VerticalScroll(id='dashboard'):
             yield Static(self.tr('sampling_ram'), id='device')
             yield Static(self.tr('sampling_system'), id='system')
@@ -296,6 +386,7 @@ class RamTaskManager(App):
         yield Footer(compact=True, show_command_palette=False)
 
     def on_mount(self) -> None:
+        self.default_theme = register_palettes(self)
         table = self.query_one('#procs', DataTable)
         table.focus()
         self._refresh_layout()
@@ -365,6 +456,7 @@ class RamTaskManager(App):
         for history in self.histories.values():
             history.append(None)
         error = self.tr('sample_error', reason=localize(reason, self.language))
+        self.query_one('#coverage', Static).update(Text(error, style='yellow'))
         for widget in ('device', 'system', 'charts', 'inspector', 'filter-status'):
             self.query_one(f'#{widget}', Static).update(Text(error, style='yellow'))
         self.screen_stack[0].refresh_bindings()
@@ -436,20 +528,21 @@ class RamTaskManager(App):
         if self.paused:
             stamp += ' · ' + self.tr('paused')
 
+        metric = self.primary_metric()
+        measured = snapshot.coverage(metric)
+        coverage = self.tr('dashboard_coverage', metric=metric.upper(), measured=measured,
+                           total=len(snapshot.processes)) + ' · ' + stamp
+        if not snapshot.enumeration_complete:
+            coverage += ' · ' + self.tr('identity_incomplete')
+        partial = not snapshot.enumeration_complete or measured < len(snapshot.processes)
+        coverage_text = Text(coverage, style='yellow' if partial else '')
+        self.query_one('#coverage', Static).update(coverage_text)
         if self.monitoring:
-            title = Text('RAM TaskMan', style='bold')
             summary = self.tr('dashboard_ram', used=size(memory.used), total=size(memory.total),
                               available=size(memory.available))
             bar = SystemRamBar(memory, self.language, show_segments=False)
-            panel.update(Group(title, Text(summary, style='bold'), bar))
-            metric = self.primary_metric()
-            measured = snapshot.coverage(metric)
-            status = self.tr('dashboard_coverage', metric=metric.upper(), measured=measured,
-                             total=len(snapshot.processes)) + ' · ' + stamp
-            if not snapshot.enumeration_complete:
-                status += ' · ' + self.tr('identity_incomplete')
-            partial = not snapshot.enumeration_complete or measured < len(snapshot.processes)
-            system.update(Text(status, style='yellow' if partial else 'grey70'))
+            panel.update(Group(Text(summary, style='bold'), bar))
+            system.update(coverage_text)
             self.render_charts()
             return
 
@@ -561,9 +654,9 @@ class RamTaskManager(App):
         name_width = max(8, min(30, self.size.width - metric_width - count_width - 9))
         columns = [('app', name, name_width), (primary, primary_label, metric_width),
                    ('pid', count_label, count_width)]
-        if self.ram_price:
+        if self.ram_price and self.size.width >= 96:
             columns.append(('ram_value', self.tr('ram_monthly' if self.ram_price.months else 'ram_value'), None))
-        if not self.monitoring:
+        if not self.monitoring and self.size.width >= 96:
             columns.append(('user', self.tr('user'), None))
             columns.extend((key, key.upper(), None) for key in self.supported_sorts()[:-1] if key != primary)
             if 'pss' in self.supported_sorts():
@@ -619,13 +712,14 @@ class RamTaskManager(App):
         scope = self.tr('processes' if self.process_view else 'applications')
         if self.app_filter:
             scope = self.tr('applications') + ' › ' + self._application_name + ' › ' + scope
-        scope_text = Text(scope, overflow='ellipsis', no_wrap=True)
-        scope_text.truncate(max(12, self.size.width - 4), overflow='ellipsis')
-        scope = f'{scope_text.plain} · ' + self.tr('dashboard_rows', shown=len(rows), matching=matching)
+        counts = ' · ' + self.tr('dashboard_rows', shown=len(rows), matching=matching)
         if matching != total:
-            scope += ' · ' + self.tr('dashboard_total_rows', total=total)
+            counts += ' · ' + self.tr('dashboard_total_rows', total=total)
         if len(rows) < matching:
-            scope += ' · [a] ' + self.tr('dashboard_show_all')
+            counts += ' · [U] ' + self.tr('dashboard_show_all')
+        scope_text = Text(scope, overflow='ellipsis', no_wrap=True)
+        scope_text.truncate(max(8, self.size.width - cell_len(counts) - 2), overflow='ellipsis')
+        scope = scope_text.plain + counts
         if ranking_missing:
             scope += '\n' + self.tr('dashboard_process_ranking_missing' if self.process_view else 'dashboard_app_ranking_missing')
         self.query_one('#scope', Static).update(scope)
@@ -696,7 +790,9 @@ class RamTaskManager(App):
             self.update_filters_from_controls()
         elif event.select.id == 'chart-mode' and isinstance(event.value, int):
             self.chart_idx = event.value
-            self.render_charts()
+            self._refresh_layout()
+            if self.screen.has_class('tight-diagnostics') and self.chart_idx != -1:
+                self.query_one('#dashboard', VerticalScroll).scroll_end(animate=False)
 
     def on_resize(self) -> None:
         if self.is_mounted:
@@ -705,7 +801,9 @@ class RamTaskManager(App):
     def _refresh_layout(self) -> None:
         dashboard = self.screen_stack[0]
         dashboard.set_class(self.monitoring, 'slim')
-        self.query_one('#history').display = not self.monitoring or (self.size.width >= 96 and self.size.height >= 30)
+        constrained = self.size.width < 96 or self.size.height < 30
+        dashboard.set_class(constrained and not self.monitoring, 'tight-diagnostics')
+        self.query_one('#history').display = not constrained or (not self.monitoring and self.chart_idx != -1)
         self.render_dashboard()
         self.render_table()
         dashboard.refresh_bindings()
@@ -714,8 +812,7 @@ class RamTaskManager(App):
         sorts = self.supported_sorts()
         current = sorts.index(self.SORTS[self.sort_idx])
         self.sort_idx = self.SORTS.index(sorts[(current + 1) % len(sorts)])
-        if self.monitoring:
-            self.render_dashboard()
+        self.render_dashboard()
         self.render_table()
 
     def action_cycle_chart(self) -> None:

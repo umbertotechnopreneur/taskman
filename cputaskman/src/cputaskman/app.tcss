@@ -1,5 +1,8 @@
 /* Dashboard style adapted from RAM TaskMan and gputaskman, MIT. */
 Screen { layout: vertical; }
+#brand { height: auto; padding: 0 1; }
+Screen.constrained #system { border: none; color: $text-muted; }
+Screen.constrained #history { display: none; }
 #system { height: auto; border: round $success; padding: 0 1; }
 #history { height: 2; margin: 0 1; }
 #search { height: 1; border: none; padding: 0 1; }

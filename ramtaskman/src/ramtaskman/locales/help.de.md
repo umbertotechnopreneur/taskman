@@ -41,10 +41,11 @@ Die Kompaktansicht sortiert beim Start nach PSS unter Linux und nach USS unter W
 
 **g** Apps/Prozesse · **Enter** Prozesse der gewählten App · **Esc** zurück zu Apps
 
-**s** nach unterstütztem Zähler oder Name sortieren · **c** Diagramm · **a** alle/erste 30 · **m** Diagnose/Kompakt
+**s** nach unterstütztem Zähler oder Name sortieren · **c** Diagramm · **U** alle/erste 30 · **m** Diagnose/Kompakt
 
 Drücke in der vollständigen Diagnose **l**, um zwischen dem System-RAM-Balken, der USS-Aufteilung nach App und der reinen Zahlenansicht zu wechseln.
 
 **/** Suche · **f** Filter · **d** Details · **r** Bereiche · **p** Pause · **?** Hilfe · **q** beenden
+**A** / **F1** Informationen · **T** / **F2** Designs
 
 Diagramme zeigen die letzten 60 Messungen als Prozentwerte von 0–100. Leere Stellen bedeuten fehlende Daten. Das Intervall ist die Pause nach der Messung; die tatsächliche Dauer enthält zusätzlich den Scan.

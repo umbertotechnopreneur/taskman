@@ -439,7 +439,7 @@
   "ram_monthly": "RAM/month",
   "ram_value_note": "Hardware allocation, not a bill. PSS apportions shared memory; USS excludes it.",
   "about_title": "About",
-  "about_body": "**Umberto Giacobbi · VibeWare**\n\nHuman Intent, AI Execution, Plenty of Token\n\n[umbertogiacobbi.biz](https://umbertogiacobbi.biz) · [VibeWare](https://umbertogiacobbi.biz/vibeware/manifesto)\n\nThank you to **Scott Hanselman** for GPU Taskman and the inspiration. Ram Taskman adapts parts of its UI and helpers for memory monitoring. Independent project; original MIT license and attribution preserved.\n\n[Scott Hanselman](https://www.hanselman.com) · [GPU Taskman](https://github.com/shanselman/gputaskman) · [MIT / source credits](https://github.com/umbertotechnopreneur/VibeKit/blob/main/Apps/RamTaskman/docs/upstream.md)\n\n[Source](https://github.com/umbertotechnopreneur/VibeKit/tree/main/Apps/RamTaskman)",
+  "about_body": "**Umberto Giacobbi** · [umbertogiacobbi.biz](https://umbertogiacobbi.biz)\n\n[VibeWare](https://umbertogiacobbi.biz/vibeware/manifesto)\n\nThank you to **Scott Hanselman** for GPU Taskman and the inspiration. Ram Taskman adapts parts of its UI and helpers for memory monitoring. Independent project; original MIT license and attribution preserved.\n\n[Scott Hanselman](https://www.hanselman.com) · [GPU Taskman](https://github.com/shanselman/gputaskman) · [MIT / source credits](https://github.com/umbertotechnopreneur/taskman/blob/main/ramtaskman/docs/upstream.md)\n\n[Source](https://github.com/umbertotechnopreneur/taskman/tree/main/ramtaskman)",
   "support_email": "Email diagnostics…",
   "support_preparing": "Preparing the diagnostics ZIP…",
   "support_saved": "Diagnostics ZIP saved to {path}",
@@ -455,5 +455,14 @@
   "ram_invalid_months": "Allocation months must be a positive integer",
   "ram_invalid_capacity": "RAM capacity must be finite, positive and at most 2^30 GiB",
   "cli_ram_price_required": "--ram-price is required for RAM valuation options",
-  "cli_ram_live_required": "RAM valuation requires a live system sample, not a region capture"
+  "cli_ram_live_required": "RAM valuation requires a live system sample, not a region capture",
+  "theme_title": "Themes",
+  "theme_keys": "←/→ Theme · ↑/↓ Where to apply · Enter Confirm · Esc Cancel. With the picker focused, Space opens the list.",
+  "theme_preview": "Choose a theme to preview",
+  "theme_local": "Save for this app",
+  "theme_common": "Set common theme",
+  "theme_follow": "Use common theme",
+  "theme_error": "Could not save the theme. {error}",
+  "theme_partial": "Common theme saved. Could not remove this app’s theme. {error}",
+  "help_shortcuts": "Keyboard shortcuts"
 }

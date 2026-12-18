@@ -27,7 +27,9 @@ The source launchers require Python 3.11 or later and uv. The [packaging guide](
 | --- | --- |
 | `/` | Filter by process name or PID. |
 | `s` | Cycle sort order through CPU, memory, and name. |
-| `Space` | Pause or resume sampling. |
+| `P` or `Space` | Pause or resume sampling. |
+| `A` or `F1` | Open About. |
+| `T` or `F2` | Preview or choose a theme. |
 | `Enter` | Open the selected process. |
 | `r` | Refresh process details. |
 | `Esc` | Return to the dashboard. |

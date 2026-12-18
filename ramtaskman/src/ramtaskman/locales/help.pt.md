@@ -41,10 +41,11 @@ A vista compacta começa ordenada por PSS no Linux e por USS no Windows. O rodap
 
 **g** apps/processos · **Enter** processos do app selecionado · **Esc** voltar aos apps
 
-**s** ordenar por contador compatível ou nome · **c** gráfico · **a** todos/primeiros 30 · **m** diagnóstico/compacto
+**s** ordenar por contador compatível ou nome · **c** gráfico · **U** todos/primeiros 30 · **m** diagnóstico/compacto
 
 No diagnóstico completo, prima **l** para alternar entre a barra de RAM do sistema, a distribuição de USS por aplicação e a vista só com números.
 
 **/** busca · **f** filtros · **d** detalhes · **r** regiões · **p** pausa · **?** ajuda · **q** sair
+**A** / **F1** Informações · **T** / **F2** Temas
 
 Gráficos: últimas 60 amostras, percentuais na escala 0–100. Espaço vazio indica dado ausente. O intervalo é uma pausa após a medição; o tempo real inclui a varredura.

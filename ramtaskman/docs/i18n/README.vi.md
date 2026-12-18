@@ -61,7 +61,7 @@ Chạy bảng điều khiển bằng `./run.sh --language vi` (Windows: `.\run.c
 ./run.sh --ram-price 320 --ram-currency EUR --ram-months 36
 ```
 
-Bạn tự nhập giá toàn bộ RAM; ứng dụng không tra giá hay gửi yêu cầu mạng. Dung lượng mặc định là phần hệ điều hành nhìn thấy; dùng `--ram-capacity-gib 32` cho bộ RAM danh nghĩa 32 GiB. Giá trị = giá × số byte phân bổ được / dung lượng. `--ram-months` chia giá trị phần cứng này cho số tháng đã chọn: đây không phải hóa đơn, điện năng, trung bình tháng hay khoản tiết kiệm bảo đảm. Linux dùng PSS; Windows dùng USS, chỉ tính bộ nhớ riêng đang thường trú. Không thay bằng RSS. Nhóm thiếu dữ liệu vẫn là n/a (`null` trong JSON). Không cộng ứng dụng với các tiến trình thành viên hoặc bộ nhớ hệ thống. Các mẫu được lấy tuần tự, không đồng thời. JSON chỉ thêm `ram_valuation` khi được yêu cầu. F1 mở thông tin và ghi công; Esc quay lại màn hình theo dõi.
+Bạn tự nhập giá toàn bộ RAM; ứng dụng không tra giá hay gửi yêu cầu mạng. Dung lượng mặc định là phần hệ điều hành nhìn thấy; dùng `--ram-capacity-gib 32` cho bộ RAM danh nghĩa 32 GiB. Giá trị = giá × số byte phân bổ được / dung lượng. `--ram-months` chia giá trị phần cứng này cho số tháng đã chọn: đây không phải hóa đơn, điện năng, trung bình tháng hay khoản tiết kiệm bảo đảm. Linux dùng PSS; Windows dùng USS, chỉ tính bộ nhớ riêng đang thường trú. Không thay bằng RSS. Nhóm thiếu dữ liệu vẫn là n/a (`null` trong JSON). Không cộng ứng dụng với các tiến trình thành viên hoặc bộ nhớ hệ thống. Các mẫu được lấy tuần tự, không đồng thời. JSON chỉ thêm `ram_valuation` khi được yêu cầu. A hoặc F1 mở thông tin và ghi công; Esc quay lại màn hình theo dõi.
 
 ## Dự án thử nghiệm: hãy đọc số liệu cẩn thận
 

@@ -439,7 +439,7 @@
   "ram_monthly": "RAM/月",
   "ram_value_note": "ハードウェア費用の配分であり請求ではありません。PSSは共有メモリを按分し、USSは除外します。",
   "about_title": "このアプリについて",
-  "about_body": "**Umberto Giacobbi · VibeWare**\n\nHuman Intent, AI Execution, Plenty of Token\n\n[umbertogiacobbi.biz](https://umbertogiacobbi.biz) · [VibeWare](https://umbertogiacobbi.biz/vibeware/manifesto)\n\nGPU Taskmanと着想を提供してくださった **Scott Hanselman** に感謝します。Ram TaskmanはUIと補助関数の一部をRAM監視向けに改変しています。独立したプロジェクトであり、元のMITライセンスと著作者表示を保持しています。\n\n[Scott Hanselman](https://www.hanselman.com) · [GPU Taskman](https://github.com/shanselman/gputaskman) · [MIT / source credits](https://github.com/umbertotechnopreneur/VibeKit/blob/main/Apps/RamTaskman/docs/upstream.md)\n\n[Source](https://github.com/umbertotechnopreneur/VibeKit/tree/main/Apps/RamTaskman)",
+  "about_body": "**Umberto Giacobbi** · [umbertogiacobbi.biz](https://umbertogiacobbi.biz)\n\n[VibeWare](https://umbertogiacobbi.biz/vibeware/manifesto)\n\nGPU Taskmanと着想を提供してくださった **Scott Hanselman** に感謝します。Ram TaskmanはUIと補助関数の一部をRAM監視向けに改変しています。独立したプロジェクトであり、元のMITライセンスと著作者表示を保持しています。\n\n[Scott Hanselman](https://www.hanselman.com) · [GPU Taskman](https://github.com/shanselman/gputaskman) · [MIT / source credits](https://github.com/umbertotechnopreneur/taskman/blob/main/ramtaskman/docs/upstream.md)\n\n[Source](https://github.com/umbertotechnopreneur/taskman/tree/main/ramtaskman)",
   "support_email": "診断をメールで送る…",
   "support_preparing": "診断 ZIP を準備中…",
   "support_saved": "診断 ZIP の保存先: {path}",
@@ -455,5 +455,14 @@
   "ram_invalid_months": "配分月数は正の整数で指定してください",
   "ram_invalid_capacity": "RAM容量は有限の正数で、2^30 GiB以下にしてください",
   "cli_ram_price_required": "RAM評価オプションには --ram-price が必要です",
-  "cli_ram_live_required": "RAM評価には領域キャプチャではなく、システムのライブサンプルが必要です"
+  "cli_ram_live_required": "RAM評価には領域キャプチャではなく、システムのライブサンプルが必要です",
+  "theme_title": "テーマ",
+  "theme_keys": "←/→ テーマ · ↑/↓ 適用先 · Enter 確定 · Esc 取消。セレクターにフォーカスがあるときは Space で一覧を開きます。",
+  "theme_preview": "プレビューするテーマを選択",
+  "theme_local": "このアプリに保存",
+  "theme_common": "共通テーマに設定",
+  "theme_follow": "共通テーマを使用",
+  "theme_error": "テーマを保存できませんでした。{error}",
+  "theme_partial": "共通テーマを保存しました。このアプリのテーマを削除できませんでした。{error}",
+  "help_shortcuts": "キーボードショートカット"
 }

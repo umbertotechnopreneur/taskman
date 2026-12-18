@@ -44,6 +44,10 @@ una guida rapida. Premi `m` per passare alla vista compatta.
 | Leggere i dettagli della riga selezionata | `d` |
 | Aprire le regioni di memoria di un processo | `r` sul processo |
 | Confrontare due letture | Nella vista regioni, `b` memorizza il Prima. Dopo l’azione da osservare, premi `c` per confrontare. |
+| Mostrare tutte le voci o le prime 30 | `U` |
+| Mettere in pausa o riprendere il campionamento | `P` |
+| Aprire Informazioni | `A` o `F1` |
+| Provare e scegliere un tema | `T` o `F2` |
 | Consultare le definizioni dei contatori | `?` |
 | Uscire dal monitor | `q` dalla schermata principale |
 

@@ -88,10 +88,11 @@ Il programma legge metadati: non legge /proc/PID/mem, cmdline, environment o con
 La vista compatta parte ordinata per PSS su Linux e per USS su Windows. In basso trovi le azioni della vista corrente.
 
 **g** applicazioni/processi · **Invio** processi dell'app selezionata · **Esc** torna alle app
-**s** ordina per contatore supportato o nome · **c** grafico · **a** tutti/primi 30 · **m** diagnostica/compatto
+**s** ordina per contatore supportato o nome · **c** grafico · **U** tutti/primi 30 · **m** diagnostica/compatto
 
 Nella diagnostica completa, premi **l** per alternare la barra della RAM di sistema, la ripartizione USS per app e la vista con i soli numeri.
 **/** ricerca · **f** filtri · **d** dettagli · **r** regioni · **p** pausa · **?** aiuto · **q** esci
+**A** / **F1** Informazioni · **T** / **F2** Temi
 
 Grafici: ultimi 60 campioni, percentuali con scala 0–100. Lo spazio vuoto indica un dato assente.
 L'intervallo è una pausa dopo la rilevazione: la durata effettiva include il tempo di scansione.

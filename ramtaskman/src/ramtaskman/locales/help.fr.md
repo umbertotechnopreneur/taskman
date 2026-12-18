@@ -41,10 +41,11 @@ La vue compacte démarre avec un tri par PSS sous Linux et par USS sous Windows.
 
 **g** applis/processus · **Entrée** processus de l'appli choisie · **Échap** retour aux applis
 
-**s** tri par compteur pris en charge ou par nom · **c** graphique · **a** tous/30 premiers · **m** diagnostic/compact
+**s** tri par compteur pris en charge ou par nom · **c** graphique · **U** tous/30 premiers · **m** diagnostic/compact
 
 Dans le diagnostic complet, appuyez sur **l** pour alterner entre la barre de RAM système, la répartition de l’USS par application et les chiffres seuls.
 
 **/** recherche · **f** filtres · **d** détails · **r** régions · **p** pause · **?** aide · **q** quitter
+**A** / **F1** Informations · **T** / **F2** Thèmes
 
 Graphiques : 60 derniers échantillons, pourcentages sur une échelle 0–100. Le vide indique une donnée absente. L'intervalle est une pause après la mesure ; la durée réelle inclut aussi l'analyse.

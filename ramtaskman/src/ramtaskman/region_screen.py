@@ -28,7 +28,7 @@ from .capture_models import CaptureSnapshot, FrozenRegion, freeze_snapshot
 from .comparison import Comparison, ComparisonCancelled, RegionComparison, compare_captures
 from .comparison_session import ComparisonSession
 from .region_provider import make_region_provider
-from .localized_screen import LocalizedModalScreen
+from .localized_screen import APPEARANCE_BINDINGS, LocalizedModalScreen
 from .messages import error_text, localize, message
 
 COMPARISON_STATES = (
@@ -88,6 +88,7 @@ class RegionScreen(LocalizedModalScreen):
         Binding('ctrl+o', 'open_capture', 'Apri'),
         Binding('ctrl+left,ctrl+u', 'previous_page', 'Pagina prec.'),
         Binding('ctrl+right,ctrl+d', 'next_page', 'Pagina succ.'),
+        *APPEARANCE_BINDINGS,
     ]
     SORTS = ('rss', 'pss', 'size', 'start')
     PAGE_SIZE = 250

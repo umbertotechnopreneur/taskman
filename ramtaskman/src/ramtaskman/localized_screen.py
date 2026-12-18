@@ -3,13 +3,18 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from textual.binding import ActiveBinding
+from textual.binding import ActiveBinding, Binding
 from textual.screen import ModalScreen, Screen
 
 from .i18n import translate
 
+APPEARANCE_BINDINGS = (
+    Binding('a,f1', 'app.about', 'About', show=False),
+    Binding('t,f2', 'app.themes', 'Themes', show=False),
+)
+
 _BINDING_MESSAGES = {
-    'about': 'about_title', 'quit': 'footer_quit', 'cycle_sort': 'footer_sort', 'sort': 'footer_sort',
+    'about': 'about_title', 'themes': 'theme_title', 'quit': 'footer_quit', 'cycle_sort': 'footer_sort', 'sort': 'footer_sort',
     'cycle_chart': 'footer_chart', 'toggle_all': 'footer_all_top',
     'toggle_group': 'footer_apps_pids', 'toggle_monitoring': 'footer_slim_full',
     'pause': 'footer_pause', 'help': 'footer_help', 'search': 'footer_search',

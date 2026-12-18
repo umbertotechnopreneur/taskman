@@ -61,7 +61,7 @@ Inicia la pantalla principal con `./run.sh --language es` (Windows: `.\run.cmd -
 ./run.sh --ram-price 320 --ram-currency EUR --ram-months 36
 ```
 
-Introduce el precio de toda la RAM: no se consultan precios ni se hacen solicitudes de red. La capacidad predeterminada es la visible para el sistema; usa `--ram-capacity-gib 32` para un kit nominal de 32 GiB. Valor = precio × bytes atribuibles / capacidad. `--ram-months` divide este valor del hardware entre los meses elegidos: no es una factura, consumo energético, promedio mensual ni ahorro garantizado. Linux usa PSS; Windows usa USS, solo memoria privada residente. No se sustituye por RSS. Los grupos incompletos quedan en n/a (`null` en JSON). No sumes las aplicaciones con sus procesos ni con la memoria del sistema. Las muestras son secuenciales, no atómicas. JSON añade `ram_valuation` solo cuando se solicita. F1 abre la información y los créditos; Esc vuelve al monitor.
+Introduce el precio de toda la RAM: no se consultan precios ni se hacen solicitudes de red. La capacidad predeterminada es la visible para el sistema; usa `--ram-capacity-gib 32` para un kit nominal de 32 GiB. Valor = precio × bytes atribuibles / capacidad. `--ram-months` divide este valor del hardware entre los meses elegidos: no es una factura, consumo energético, promedio mensual ni ahorro garantizado. Linux usa PSS; Windows usa USS, solo memoria privada residente. No se sustituye por RSS. Los grupos incompletos quedan en n/a (`null` en JSON). No sumes las aplicaciones con sus procesos ni con la memoria del sistema. Las muestras son secuenciales, no atómicas. JSON añade `ram_valuation` solo cuando se solicita. A o F1 abre la información y los créditos; Esc vuelve al monitor.
 
 ## Experimental: interpreta los datos con cuidado
 
