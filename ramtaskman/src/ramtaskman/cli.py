@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from rich.console import Console
 from rich.text import Text
 
-from . import __version__
+from . import __version__, about
 from .collector import Collector
 from .i18n import LANGUAGES, translate
 from .messages import error_text, localize
@@ -126,6 +126,7 @@ def _parser(language: str) -> LocalizedArgumentParser:
     parser.add_argument('-h', '--help', action='help', help=tr('cli_help_help'))
     parser.add_argument('--version', action='version', version=__version__, help=tr('cli_help_version'))
     output = parser.add_mutually_exclusive_group()
+    output.add_argument('--about', action='store_true', help=tr('about_title'))
     output.add_argument('--once', action='store_true', help=tr('cli_help_once'))
     output.add_argument('--json', action='store_true', help=tr('cli_help_json'))
     output.add_argument('--open', metavar='FILE', help=tr('cli_help_open'))
@@ -173,6 +174,14 @@ def main() -> int:
     language = _language_from_arguments(arguments)
     parser = _parser(language)
     args = parser.parse_args(arguments)
+    if args.about:
+        info = about.plain_text(language)
+        try:
+            print(info)
+        except UnicodeEncodeError:
+            # Legacy Windows pipes may not represent the selected language.
+            sys.stdout.buffer.write((info + '\n').encode('utf-8'))
+        return 0
     tr = parser.tr
     price = None
     if args.ram_price is not None:

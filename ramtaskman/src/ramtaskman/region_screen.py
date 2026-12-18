@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from rich.console import Group
 from rich.text import Text
-from textual import work
+from textual import events, on, work
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, VerticalScroll, Vertical
@@ -131,6 +131,7 @@ class RegionScreen(LocalizedModalScreen):
         self.page_keys: list[str] = []
         self._comparison = ComparisonSession()
         self._search_timer = None
+        self._search_origin: tuple[str, int, str | None, bool] | None = None
         self.snapshot: RegionSnapshot | None = None
         self.rows: dict[str, _Region] = {}
         self.selected: str | None = None
@@ -554,6 +555,7 @@ class RegionScreen(LocalizedModalScreen):
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         event.stop()
+        self._search_origin = None
         self._cancel_search_timer()
         self.page = 0
         self.render_regions()
@@ -598,7 +600,18 @@ class RegionScreen(LocalizedModalScreen):
         self.zoom_key = None if self.zoom_key else self.selected
         self.render_map()
 
+    @on(events.DescendantFocus, '#region-search')
+    def remember_search(self) -> None:
+        if self._search_origin is None:
+            field = self.query_one('#region-search', Input)
+            self._search_origin = (field.value, self.page, self.selected, self.query_one('#region-filters').display)
+
+    @on(events.DescendantBlur, '#region-search')
+    def end_search(self) -> None:
+        self._search_origin = None
+
     def action_search(self) -> None:
+        self.remember_search()
         self.query_one('#region-filters').display = True
         self.query_one('#region-search', Input).focus()
 
@@ -850,7 +863,19 @@ class RegionScreen(LocalizedModalScreen):
         details.update(Group(*lines))
 
     def action_back(self) -> None:
+        field = self.query_one('#region-search', Input)
+        if self.focused is field and self._search_origin is not None:
+            self._cancel_search_timer()
+            previous, self.page, self.selected, visible = self._search_origin
+            self._search_origin = None
+            with field.prevent(Input.Changed):
+                field.value = previous
+            self.query_one('#region-filters').display = visible
+            self.query_one('#region-table', DataTable).focus()
+            self.render_regions()
+            return
         if self.query_one('#region-filters').display:
+            self._search_origin = None
             self._cancel_search_timer()
             self.query_one('#region-search', Input).value = ''
             self.query_one('#region-kind', Select).value = 'all'

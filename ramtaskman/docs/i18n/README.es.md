@@ -20,7 +20,7 @@ También hay un backend experimental para macOS. No tenemos un Mac, así que no 
 
 ## Cómo empezar
 
-Se necesitan Python 3.11+ y uv. Linux requiere /proc y smaps_rollup. El primer inicio necesita red para instalar las dependencias fijadas. El entorno y la caché permanecen en el proyecto.
+Se necesitan Python 3.11+ y uv. Linux requiere /proc y smaps_rollup. En Linux, el primer inicio necesita red para instalar las dependencias fijadas. El entorno y la caché permanecen en el proyecto.
 
 ```bash
 git clone https://github.com/umbertotechnopreneur/taskman.git
@@ -28,9 +28,12 @@ cd taskman/ramtaskman
 ./run.sh
 ```
 
-En Windows, desde la carpeta del proyecto en Windows Terminal:
+En Windows, prepara el entorno una vez en `ramtaskman` con Python 3.13 instalado. Después solo necesitas `.\run.cmd`.
 
 ```powershell
+$env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
+$env:UV_PYTHON_DOWNLOADS = 'never'
+uv sync --locked --inexact --python 3.13
 .\run.cmd
 ```
 

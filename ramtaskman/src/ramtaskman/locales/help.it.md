@@ -44,7 +44,7 @@ su Linux. **Dati parziali** cerca letture mancanti tra i contatori supportati. I
 si combinano e agiscono prima del limite dei 30 risultati. Se un processo corrisponde,
 compare l'intera applicazione e il totale include tutti i suoi processi. I grafici e
 i contatori del sistema riguardano l'intero campione. **Invio** dalla ricerca torna
-alla tabella. **Esc** nei controlli o **Reset** azzera i filtri. Nella tabella dei
+alla tabella. **Esc** nel campo di ricerca ripristina la ricerca e la selezione precedenti. **Reset** azzera i filtri. Nella tabella dei
 processi, **Esc** torna alle app e conserva i filtri.
 
 **d** apre il dettaglio RAM del gruppo o processo: PSS anonima/file/shmem, privata e
@@ -92,7 +92,11 @@ La vista compatta parte ordinata per PSS su Linux e per USS su Windows. In basso
 
 Nella diagnostica completa, premi **l** per alternare la barra della RAM di sistema, la ripartizione USS per app e la vista con i soli numeri.
 **/** ricerca · **f** filtri · **d** dettagli · **r** regioni · **p** pausa · **?** aiuto · **q** esci
-**A** / **F1** Informazioni · **T** / **F2** Temi
+**A** Informazioni · **T** / **F2** Temi · **F1** Aiuto · **Ctrl+K** Comandi
+
+**Informazioni** · **V** Copia versione · **U** umbertogiacobbi.biz · **M** VibeWare · **G** GitHub
+
+**Windows** · **L** Anteprima diagnostica → **S** Salva ZIP → **E** Apri bozza email
 
 Grafici: ultimi 60 campioni, percentuali con scala 0–100. Lo spazio vuoto indica un dato assente.
 L'intervallo è una pausa dopo la rilevazione: la durata effettiva include il tempo di scansione.

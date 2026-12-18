@@ -20,7 +20,7 @@ Es gibt auch ein experimentelles macOS-Backend. Da wir keinen Mac haben, haben w
 
 ## Starten
 
-Benötigt werden Python 3.11+ und uv. Linux benötigt /proc und smaps_rollup. Beim ersten Start werden die festgelegten Abhängigkeiten über das Netzwerk installiert. Umgebung und Cache bleiben im Projektordner.
+Benötigt werden Python 3.11+ und uv. Linux benötigt /proc und smaps_rollup. Unter Linux werden beim ersten Start die festgelegten Abhängigkeiten über das Netzwerk installiert. Umgebung und Cache bleiben im Projektordner.
 
 ```bash
 git clone https://github.com/umbertotechnopreneur/taskman.git
@@ -28,9 +28,12 @@ cd taskman/ramtaskman
 ./run.sh
 ```
 
-Unter Windows im Projektordner mit Windows Terminal:
+Unter Windows im Ordner `ramtaskman` die Umgebung einmal mit dem installierten Python 3.13 vorbereiten. Für spätere Starts genügt `.\run.cmd`.
 
 ```powershell
+$env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
+$env:UV_PYTHON_DOWNLOADS = 'never'
+uv sync --locked --inexact --python 3.13
 .\run.cmd
 ```
 

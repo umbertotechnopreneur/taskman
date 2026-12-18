@@ -20,7 +20,7 @@ ramtaskman 是一款在 Linux 和 Windows 上开发和测试的实验性内存�
 
 ## 开始使用
 
-需要 Python 3.11 或更高版本以及 uv。Linux 需要 /proc 和 smaps_rollup。首次运行需要网络安装锁定的依赖；环境和缓存保存在项目目录中。
+需要 Python 3.11 或更高版本以及 uv。Linux 需要 /proc 和 smaps_rollup。Linux 首次运行需要网络安装锁定的依赖；环境和缓存保存在项目目录中。
 
 ```bash
 git clone https://github.com/umbertotechnopreneur/taskman.git
@@ -28,9 +28,12 @@ cd taskman/ramtaskman
 ./run.sh
 ```
 
-在 Windows Terminal 中进入项目目录并运行：
+在 Windows 上，请先安装 Python 3.13，然后在 `ramtaskman` 文件夹中配置一次环境。以后只需运行 `.\run.cmd`。
 
 ```powershell
+$env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
+$env:UV_PYTHON_DOWNLOADS = 'never'
+uv sync --locked --inexact --python 3.13
 .\run.cmd
 ```
 

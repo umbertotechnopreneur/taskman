@@ -20,7 +20,7 @@ Dự án cũng có backend macOS thử nghiệm. Chúng tôi không có máy Mac
 
 ## Bắt đầu
 
-Cần Python 3.11 trở lên và uv. Linux cần /proc và smaps_rollup. Lần chạy đầu cần mạng để cài các phụ thuộc đã khóa. Môi trường và bộ nhớ đệm nằm trong thư mục dự án.
+Cần Python 3.11 trở lên và uv. Linux cần /proc và smaps_rollup. Trên Linux, lần chạy đầu cần mạng để cài các phụ thuộc đã khóa. Môi trường và bộ nhớ đệm nằm trong thư mục dự án.
 
 ```bash
 git clone https://github.com/umbertotechnopreneur/taskman.git
@@ -28,9 +28,12 @@ cd taskman/ramtaskman
 ./run.sh
 ```
 
-Trên Windows, mở Windows Terminal tại thư mục dự án:
+Trên Windows, chuẩn bị môi trường một lần trong thư mục `ramtaskman` với Python 3.13 đã cài đặt. Các lần sau chỉ cần chạy `.\run.cmd`.
 
 ```powershell
+$env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
+$env:UV_PYTHON_DOWNLOADS = 'never'
+uv sync --locked --inexact --python 3.13
 .\run.cmd
 ```
 

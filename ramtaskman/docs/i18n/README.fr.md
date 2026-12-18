@@ -20,7 +20,7 @@ Il existe aussi un backend macOS expérimental. Nous n'avons pas de Mac, nous ne
 
 ## Démarrage
 
-Python 3.11+ et uv sont nécessaires. Linux exige /proc et smaps_rollup. Le premier lancement télécharge les dépendances verrouillées. L’environnement et le cache restent dans le projet.
+Python 3.11+ et uv sont nécessaires. Linux exige /proc et smaps_rollup. Sous Linux, le premier lancement télécharge les dépendances verrouillées. L’environnement et le cache restent dans le projet.
 
 ```bash
 git clone https://github.com/umbertotechnopreneur/taskman.git
@@ -28,9 +28,12 @@ cd taskman/ramtaskman
 ./run.sh
 ```
 
-Sous Windows, dans Windows Terminal et depuis le dossier du projet :
+Sous Windows, préparez une fois l’environnement depuis `ramtaskman` avec Python 3.13 déjà installé. Pour les lancements suivants, utilisez `.\run.cmd`.
 
 ```powershell
+$env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
+$env:UV_PYTHON_DOWNLOADS = 'never'
+uv sync --locked --inexact --python 3.13
 .\run.cmd
 ```
 

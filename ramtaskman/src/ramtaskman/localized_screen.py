@@ -9,7 +9,7 @@ from textual.screen import ModalScreen, Screen
 from .i18n import translate
 
 APPEARANCE_BINDINGS = (
-    Binding('a,f1', 'app.about', 'About', show=False),
+    Binding('a', 'app.about', 'About', show=False),
     Binding('t,f2', 'app.themes', 'Themes', show=False),
 )
 
@@ -25,6 +25,7 @@ _BINDING_MESSAGES = {
     'compare': 'footer_compare', 'save_capture': 'save', 'open_capture': 'open',
     'previous_page': 'footer_previous_page', 'next_page': 'footer_next_page',
     'cancel': 'cancel', 'command_palette': 'footer_palette',
+    'commands': 'footer_palette', 'context_help': 'footer_help', 'copy_version': 'about_copy',
 }
 
 
@@ -55,3 +56,8 @@ class LocalizedScreen(_LocalizedBindings, Screen):
 
 class LocalizedModalScreen(_LocalizedBindings, ModalScreen):
     """Modal screen sharing its owning application's selected language."""
+
+    BINDINGS = [
+        Binding('f1', 'app.context_help', 'Help', show=False),
+        Binding('ctrl+k', 'app.commands', 'Commands', show=False, priority=True),
+    ]

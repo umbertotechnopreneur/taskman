@@ -22,10 +22,10 @@ DASHBOARD_BINDINGS = {
     'select_cursor': 'footer_view_regions', 'quit': 'footer_quit',
     'toggle_monitoring': 'footer_diagnostics', 'back': 'footer_apps',
     'pause': 'footer_pause', 'help': 'footer_help', 'search': 'footer_search',
-    'about': 'about_title', 'themes': 'theme_title',
+    'about': 'about_title', 'themes': 'theme_title', 'commands': 'footer_palette',
 }
 NARROW_DASHBOARD_BINDINGS = {action: DASHBOARD_BINDINGS[action]
-                             for action in ('select_cursor', 'back', 'help', 'pause')}
+                             for action in ('select_cursor', 'back', 'help', 'quit', 'commands', 'pause')}
 REGION_BINDINGS = {
     'back': 'footer_back', 'close': 'footer_close',
     'refresh_regions': 'footer_refresh', 'mode': 'footer_mode',
@@ -150,6 +150,7 @@ class LocalizedUITests(unittest.IsolatedAsyncioTestCase):
                     expected = translate(language, 'sample_error', reason=translate(
                         language, 'error_with_type', type='OSError',
                         reason=translate(language, 'tech_page_size')))
+                    expected += ' ' + translate(language, 'sample_retry')
                     self.assertEqual(plain_content(app.query_one('#device', Static)), expected)
                     self.assertEqual(app.query_one('#procs', DataTable).row_count, 0)
                     app.apply(snapshot)

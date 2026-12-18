@@ -23,7 +23,7 @@ La structure visuelle de gputaskman, adaptée à la mémoire de Linux, Windows e
 
 **Application :** sous Linux, un cgroup systemd explicite identifie l'instance d'une appli, même avec des assistants aux exécutables différents. Utilisateurs et instances distincts restent séparés. Sans cette identité, y compris sous Windows/macOS, le regroupement utilise utilisateur + exécutable, ou utilisateur + nom comme heuristique si le chemin est illisible. L'inspecteur indique la méthode.
 
-**Recherche et filtres :** **/** recherche un nom, un exécutable ou un PID exact ; **f** choisit utilisateur et état mémoire (**données partielles** et, sous Linux, **avec swap**). Les filtres se combinent. Une appli correspond si l'un de ses processus satisfait la recherche ou l'état mémoire, mais le total conserve tous ses membres. Les filtres restent en vue processus. Ils s'appliquent avant Top 30 ; graphiques et tableau de bord décrivent tout le système. **Entrée** depuis la recherche revient au tableau. **Échap** dans les contrôles ou **Reset** efface les filtres ; **Échap** dans le tableau des processus revient aux applis en les conservant. Données partielles ne considère que les compteurs pris en charge ; un swap inconnu ne signifie pas un swap utilisé.
+**Recherche et filtres :** **/** recherche un nom, un exécutable ou un PID exact ; **f** choisit utilisateur et état mémoire (**données partielles** et, sous Linux, **avec swap**). Les filtres se combinent. Une appli correspond si l'un de ses processus satisfait la recherche ou l'état mémoire, mais le total conserve tous ses membres. Les filtres restent en vue processus. Ils s'appliquent avant Top 30 ; graphiques et tableau de bord décrivent tout le système. **Entrée** depuis la recherche revient au tableau. **Échap** dans le champ de recherche rétablit la recherche et la sélection précédentes. **Reset** efface tous les filtres. **Échap** dans le tableau des processus revient aux applis en les conservant. Données partielles ne considère que les compteurs pris en charge ; un swap inconnu ne signifie pas un swap utilisé.
 
 **d** ouvre le détail RAM du groupe ou du processus : PSS anonyme/fichier/shmem, privée et partagée clean/dirty, pages anonymes, LazyFree et THP. Champs Linux uniquement : ailleurs n/a. Ces lignes sont des vues qui se recouvrent ; ne pas toutes les additionner. Le détail fixe l'échantillon à l'ouverture : fermer puis rouvrir pour actualiser. **Échap** ou **d** ferme le détail.
 
@@ -46,6 +46,10 @@ La vue compacte démarre avec un tri par PSS sous Linux et par USS sous Windows.
 Dans le diagnostic complet, appuyez sur **l** pour alterner entre la barre de RAM système, la répartition de l’USS par application et les chiffres seuls.
 
 **/** recherche · **f** filtres · **d** détails · **r** régions · **p** pause · **?** aide · **q** quitter
-**A** / **F1** Informations · **T** / **F2** Thèmes
+**A** Informations · **T** / **F2** Thèmes · **F1** Aide · **Ctrl+K** Commandes
+
+**Informations** · **V** Copier la version · **U** umbertogiacobbi.biz · **M** VibeWare · **G** GitHub
+
+**Windows** · **L** Aperçu du diagnostic → **S** Enregistrer le ZIP → **E** Ouvrir un brouillon de courriel
 
 Graphiques : 60 derniers échantillons, pourcentages sur une échelle 0–100. Le vide indique une donnée absente. L'intervalle est une pause après la mesure ; la durée réelle inclut aussi l'analyse.

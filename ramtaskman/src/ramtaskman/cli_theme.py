@@ -41,7 +41,7 @@ def theme_directory() -> Path:
 
 def read_theme(path: Path) -> str | None:
     try:
-        theme = path.read_text(encoding='utf-8').strip()
+        theme = path.read_text(encoding='utf-8-sig').strip()
     except (OSError, UnicodeError):
         return None
     return theme if theme in PALETTES else None
@@ -155,7 +155,8 @@ class BrandMark(Static):
                 art.append('\n' + self.credit, style='dim')
             self.update(art)
             return
-        title = self.title if self.centered or not self.product else '◉ ' + self.title
+        marker = '◉ ' if getattr(self.app, 'emoji', True) else ''
+        title = self.title if self.centered or not self.product else marker + self.title
         wordmark = Text(no_wrap=True, overflow='ellipsis')
         if self.centered:
             wordmark.append(' ' * max(0, (width - cell_len(title)) // 2))

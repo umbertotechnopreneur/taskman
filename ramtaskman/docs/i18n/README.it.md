@@ -26,8 +26,16 @@ I pacchetti x64 includono Python e le dipendenze. L’app si avvia in italiano.
 Per requisiti di sistema, firma e dettagli di installazione, consulta la [guida ai pacchetti](../../packaging/PORTABLE.md).
 
 **Da sorgente.** Installa Python 3.11 o successivo e uv, quindi clona il repository.
-Dalla cartella principale esegui `.\run.cmd` su Windows o `./run.sh` su Linux.
-Al primo avvio vengono scaricate le dipendenze. Aggiungi `--once` per un solo campione
+Dalla cartella `ramtaskman` su Linux esegui `./run.sh`. Il primo avvio può scaricare le dipendenze.
+Su Windows prepara l’ambiente con Python 3.13 già installato. Ripeti l’operazione se cambiano il progetto o il file di blocco delle dipendenze.
+
+```powershell
+$env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
+$env:UV_PYTHON_DOWNLOADS = 'never'
+uv sync --locked --inexact --python 3.13
+```
+
+Avvia l’app con `.\run.cmd`. Il comando usa l’ambiente locale `.venv` o quello indicato da `UV_PROJECT_ENVIRONMENT` e non installa pacchetti. Aggiungi `--once` per un solo campione
 o `--json` per esportarlo in formato strutturato. [Installazione di uv](https://docs.astral.sh/uv/)
 
 ## Esplora la memoria

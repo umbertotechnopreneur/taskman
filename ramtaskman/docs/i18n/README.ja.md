@@ -20,7 +20,7 @@ ramtaskmanはLinuxとWindowsで開発・テストしている実験的なメモ�
 
 ## 使い始める
 
-Python 3.11以上とuvが必要です。Linuxでは/procとsmaps_rollupが必要です。初回は固定された依存関係のインストールにネットワークが必要です。環境とキャッシュはプロジェクト内に置かれます。
+Python 3.11以上とuvが必要です。Linuxでは/procとsmaps_rollupが必要です。Linux の初回起動時は固定された依存関係のインストールにネットワークが必要です。環境とキャッシュはプロジェクト内に置かれます。
 
 ```bash
 git clone https://github.com/umbertotechnopreneur/taskman.git
@@ -28,9 +28,12 @@ cd taskman/ramtaskman
 ./run.sh
 ```
 
-WindowsではプロジェクトフォルダーのWindows Terminalから実行します:
+Windows では Python 3.13 をインストール済みの状態で、`ramtaskman` フォルダーから一度だけ環境を準備します。次回以降は `.\run.cmd` で起動できます。
 
 ```powershell
+$env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
+$env:UV_PYTHON_DOWNLOADS = 'never'
+uv sync --locked --inexact --python 3.13
 .\run.cmd
 ```
 

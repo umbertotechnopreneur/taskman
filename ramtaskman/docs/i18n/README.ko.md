@@ -20,7 +20,7 @@ ramtaskman은 Linux와 Windows에서 개발하고 테스트하는 실험적인 �
 
 ## 시작하기
 
-Python 3.11 이상과 uv가 필요합니다. Linux에는 /proc와 smaps_rollup이 필요합니다. 첫 실행 시 고정된 의존성 설치에 네트워크가 필요하며 환경과 캐시는 프로젝트 폴더에 유지됩니다.
+Python 3.11 이상과 uv가 필요합니다. Linux에는 /proc와 smaps_rollup이 필요합니다. Linux에서는 첫 실행 시 고정된 의존성 설치에 네트워크가 필요하며 환경과 캐시는 프로젝트 폴더에 유지됩니다.
 
 ```bash
 git clone https://github.com/umbertotechnopreneur/taskman.git
@@ -28,9 +28,12 @@ cd taskman/ramtaskman
 ./run.sh
 ```
 
-Windows Terminal에서 프로젝트 폴더로 이동한 후 실행하세요:
+Windows에서는 Python 3.13이 설치된 상태에서 `ramtaskman` 폴더에서 한 번만 환경을 준비합니다. 이후에는 `.\run.cmd`만 실행하세요.
 
 ```powershell
+$env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
+$env:UV_PYTHON_DOWNLOADS = 'never'
+uv sync --locked --inexact --python 3.13
 .\run.cmd
 ```
 

@@ -16,11 +16,11 @@ processes, then select a process to open its memory regions.
 
 ## Start the app
 
-Requires Python >=3.11 and `uv`. Linux requires `/proc` and `smaps_rollup`.
+The source requires Python 3.11 or later. Use `uv` to prepare its environment.
+Linux requires `/proc` and `smaps_rollup`.
 On Windows, use Windows Terminal. External macOS contributors can consult the
 [unverified guidance](verifica-macos.md). The minimum version is declared in
-pyproject.toml; Python 3.14 is not required on Windows or macOS.
-The development machine uses Python 3.14.4.
+pyproject.toml. The checkout defaults to Python 3.13.
 
 Linux:
 
@@ -31,7 +31,18 @@ Linux:
 ./run.sh --processes --interval 2 --language en
 ```
 
-Windows, from PowerShell or Command Prompt:
+On Windows, start in the `ramtaskman` folder. Use PowerShell to prepare the
+environment once, then repeat this step if the project or lock file changes.
+The setup can download locked packages. If the repository already contains a
+trusted uv bootstrap, replace `uv` with `& '..\.uv-cache\bootstrap\bin\uv.exe'`.
+
+```powershell
+$env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
+$env:UV_PYTHON_DOWNLOADS = 'never'
+uv sync --locked --inexact --python 3.13
+```
+
+Launch from PowerShell or Command Prompt.
 
 ```powershell
 .\run.cmd --language en
@@ -41,11 +52,12 @@ Windows, from PowerShell or Command Prompt:
 
 `run.sh` and `run.cmd` can be launched from any directory. The environment and
 dependency cache stay inside the project (`.venv` and `.uv-cache`, excluded from Git).
-The first run installs the dependencies pinned in `uv.lock` and requires network access.
-The launchers do not download Python automatically. To select an interpreter
-already installed, use `UV_PYTHON=python3.13 ./run.sh`; in PowerShell, set
-`$env:UV_PYTHON = "3.13"` before running `.\run.cmd`. Do not share `.venv` between
-operating systems: recreate it locally after copying the project.
+On Linux the first launch can download the packages pinned in `uv.lock`.
+Use `UV_PYTHON=python3.13 ./run.sh` to select a local interpreter.
+On Windows, `run.cmd` runs the checked-out source with `.venv\Scripts\python.exe`.
+It works without uv on PATH and never installs or synchronizes packages.
+For a different environment, set `UV_PROJECT_ENVIRONMENT` before both setup
+and launch. Use a separate environment for each app and operating system.
 The UI uses no GPU, cloud APIs, external services or telemetry.
 
 Alternatively, from the repository root:
@@ -114,7 +126,7 @@ Sources: [psutil 7.2](https://psutil.io/7.2/#psutil.Process.memory_full_info),
 | ↑ / ↓ | Select a row |
 | Enter on an application | Show only processes in that group |
 | Enter on a process / r | Open the region map; on an application, r first shows its processes |
-| Esc | Return from processes to applications; clear filters when search controls have focus |
+| Esc | Cancel the current search edit, clear filters from other filter controls, or return from processes to applications |
 | g | Toggle applications / all processes |
 | s | Cycle through supported memory counters and name |
 | c / Charts selector | Switch charts |
@@ -126,7 +138,8 @@ Sources: [psutil 7.2](https://psutil.io/7.2/#psutil.Process.memory_full_info),
 | d | Memory details for the selected group or process |
 | P | Pause / resume |
 | ? | Explain metrics |
-| A / F1 | Open About to see the author and original credits. Esc closes it. |
+| A | Open About for the app version, author and original credits |
+| F1 | Open help for the current view |
 | T / F2 | Preview or choose a theme. Esc cancels. |
 | q | Quit the program |
 
@@ -168,8 +181,19 @@ other applications. Samples are sequential, not atomic.
 The value column follows current measurements during monitoring; the inspector
 identifies the metric used. JSON adds `ram_valuation` only when requested.
 
-Press **A** or **F1** for About: VibeWare, Umberto Giacobbi, website, thanks to Scott Hanselman
-and references to the MIT provenance. Esc closes About without stopping monitoring.
+Press **A** for About. **V** copies just the version when the terminal allows
+clipboard access. The displayed version can also be selected manually.
+**M** opens the VibeWare manifesto, **G** the project source and **U** the website
+of Umberto Giacobbi. About credits Scott Hanselman for GPU Taskman (MIT).
+**Esc**, **A** or **Enter** in the reading pane return to your previous view.
+When a button has focus, **Enter** activates it.
+
+On Windows, **L** previews support diagnostics. The preview reports the number
+of events in the past seven days and the fields included in the ZIP. Press
+**Esc** to leave without creating a file. **S** saves a local ZIP from the
+previewed events. It includes UTC timestamps, startup, sampling failures by
+error type, recovery events and the app identifier. Inspect the ZIP before
+using **E** to open an email draft. You choose whether to send it.
 
 ## System RAM bar
 
@@ -292,8 +316,10 @@ Search, user and memory-state criteria combine. Filtering runs **before** the
 Top 30 limit. In application view it selects whole groups: all processes remain
 in their totals even if only one helper matches. In process view it selects
 individual processes within the current context. Filters survive entering an
-application with Enter and returning with Esc. Reset, or Esc with focus in the
-controls, clears all filters. Esc from the application table also clears them when
+application with Enter and returning with Esc. In the search field, Esc restores
+the previous query and selection whether you entered with /, Tab or the mouse.
+Reset, or Esc from another filter control, clears all filters.
+Esc from the application table also clears them when
 the bar is open. Charts and dashboard continue to describe the whole system.
 The bar reports displayed, matching and total rows, including an explicit no-results state.
 
@@ -378,7 +404,7 @@ one cell remain selectable in the table.
 | b / Ctrl+B | Mark the current complete sample as Before / clear Before |
 | c | Compare Before with After, taking a new sample if needed |
 | Ctrl+S / Ctrl+O | Save one sample or two distinct samples / open a local capture |
-| Esc | Clear open filters or leave zoom first. Then return from comparison to the map, or from the map to processes. |
+| Esc | Restore the prior search, page and selection while editing. Otherwise clear open filters or leave zoom first. Then return from comparison to the map, or from the map to processes. |
 | q | Close the map and return to processes |
 
 Search and filters combine. The map and its total describe the displayed regions,
