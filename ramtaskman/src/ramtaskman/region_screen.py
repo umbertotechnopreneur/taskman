@@ -32,6 +32,7 @@ COMPARISON_STATES = (
     'same_interval', 'metadata_changed', 'backing_changed', 'backing_unverified',
     'restructured', 'only_a', 'only_b', 'unobserved',
 )
+COMPARISON_METRICS = ('rss', 'pss', 'uss', 'swap', 'swap_pss', 'size')
 
 
 def filter_regions(regions: list[MemoryRegion], query: str, category: str, state: str,
@@ -111,9 +112,11 @@ class RegionScreen(LocalizedModalScreen):
         self.baseline = offline_baseline
         self.session_id = ''
         self.comparison_mode = False
-        self.comparison_metric = 'rss'
+        self.comparison_metric = 'size' if platform == 'windows' else 'rss'
         self.comparison_sort = 0
         self.comparison_rows = {}
+        self._compare_after_refresh = False
+        self._region_location: tuple[str | None, int] = (None, 0)
         self.page = 0
         self.page_keys: list[str] = []
         self._comparison_inputs = None
@@ -126,7 +129,8 @@ class RegionScreen(LocalizedModalScreen):
         self.rows: dict[str, MemoryRegion] = {}
         self.selected: str | None = None
         self.mode = 'virtual' if platform == 'windows' else 'resident'
-        self.sort_index = 3 if platform == 'windows' else 0
+        self.region_sorts = ('start', 'size') if platform == 'windows' else self.SORTS
+        self.sort_index = 0
         self.zoom_key: str | None = None
         self.generation = 0
         self.request_id = 0
@@ -145,9 +149,11 @@ class RegionScreen(LocalizedModalScreen):
     def metric_label(self, metric: str) -> str:
         """Keep counter symbols while translating virtual-size/address labels."""
         if metric == 'size':
-            return self.tr('region_column_virtual')
+            return self.tr('region_virtual_address_space')
         if metric == 'start':
             return self.tr('region_column_address')
+        if metric == 'swap_pss':
+            return 'SwapPSS'
         return metric.upper()
 
     def compose(self) -> ComposeResult:
@@ -189,27 +195,35 @@ class RegionScreen(LocalizedModalScreen):
         self.set_interval(1, self.render_summary)
         if self.offline:
             self.snapshot = self.current_capture
-            self.comparison_mode = self.baseline is not None
-            self.query_one('#comparison-state', Select).display = self.comparison_mode
-            if self.comparison_mode:
-                self.set_columns(True)
+            if self._has_distinct_samples():
+                self._set_comparison_mode(True)
+            elif self.baseline is not None:
+                self.notify(self.tr('region_notice_same_capture'), severity='warning')
             self.render_regions()
         else:
             self.action_refresh_regions()
+        self.query_one('#region-state', Select).display = self.platform != 'windows'
+
+    def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
+        if self.offline and action in {'refresh_regions', 'baseline', 'clear_baseline'}:
+            return False
+        if action == 'mode':
+            return len(self._comparison_metrics()) > 1 if self.comparison_mode else self.platform != 'windows'
+        return super().check_action(action, parameters)
 
     def set_columns(self, comparison: bool) -> None:
         table = self.query_one('#region-table', DataTable)
         table.clear(columns=True)
         # Column identities remain stable when their displayed labels change.
-        columns = (
-            (('start', self.tr('region_column_address')), ('status', self.tr('region_column_state')),
-             ('a', 'A'), ('b', 'B'), ('delta', 'Δ B−A'), ('region', self.tr('region_column_region')))
-            if comparison else
-            (('start', self.tr('region_column_address')), ('category', self.tr('region_column_type')),
-             ('size', self.tr('region_column_virtual')), ('rss', 'RSS'), ('pss', 'PSS'), ('uss', 'USS'),
-             ('swap', 'Swap'), ('permissions', self.tr('region_column_permissions')),
-             ('path', self.tr('region_column_file')))
-        )
+        start = ('start', self.tr('region_column_address'))
+        if comparison:
+            columns = (start, ('status', self.tr('region_column_state')),
+                       ('a', self.tr('region_comparison_before')), ('b', self.tr('region_comparison_after')),
+                       ('delta', 'Δ'), ('region', self.tr('region_column_region')))
+        else:
+            counters = () if self.platform == 'windows' else (('rss', 'RSS'), ('pss', 'PSS'), ('uss', 'USS'), ('swap', 'Swap'))
+            columns = (start, ('category', self.tr('region_column_type')), ('size', self.tr('region_column_virtual')),
+                       *counters, ('permissions', self.tr('region_column_permissions')), ('path', self.tr('region_column_file')))
         for key, label in columns:
             table.add_column(label, key=key)
 
@@ -287,6 +301,10 @@ class RegionScreen(LocalizedModalScreen):
         self.snapshot = self.current_capture = captured
         self.selected, self.zoom_key = self._restore_selected, self._restore_zoom
         self.page = self._restore_page
+        if self._compare_after_refresh:
+            self._compare_after_refresh = False
+            if self._has_distinct_samples():
+                self._set_comparison_mode(True)
         self.render_regions()
 
     def render_summary(self) -> None:
@@ -298,17 +316,27 @@ class RegionScreen(LocalizedModalScreen):
         if self.loading:
             baseline_note = (' · ' + self.tr('region_baseline', time=datetime.fromtimestamp(self.baseline.taken).strftime('%H:%M:%S'))
                              if self.baseline else '')
-            panel.update(self.tr('region_loading') + baseline_note + ' · Esc')
+            loading_key = 'region_compare_loading' if self._compare_after_refresh or self.comparison_mode else 'region_loading'
+            panel.update(self.tr(loading_key) + baseline_note + ' · Esc')
         elif self.snapshot:
             snap = self.snapshot
             date = datetime.fromtimestamp(snap.taken).strftime('%H:%M:%S')
             status = self.tr('region_complete' if snap.complete else 'region_partial')
             if self.offline:
                 status += ' · ' + self.tr('region_offline')
-            if self.baseline:
-                status += ' · ' + self.tr('region_baseline', time=datetime.fromtimestamp(self.baseline.taken).strftime('%H:%M:%S'))
             age = self.tr('region_age', age=f'{max(0, time()-snap.taken):.0f}')
             source = self.tr('region_fixed') if self.offline else self.tr('region_live', platform=self.platform)
+            if self.baseline is not None:
+                before = datetime.fromtimestamp(self.baseline.taken)
+                after = datetime.fromtimestamp(snap.taken)
+                display_format = '%H:%M:%S' if before.date() == after.date() else '%Y-%m-%d %H:%M:%S'
+                if self.comparison_mode:
+                    status += ' · ' + self.tr('region_compare_current', before=before.strftime(display_format),
+                                             after=after.strftime(display_format))
+                elif self._has_distinct_samples():
+                    status += ' · ' + self.tr('region_baseline', time=before.strftime(display_format))
+                elif not self.offline:
+                    source = self.tr('region_compare_ready', time=before.strftime(display_format))
             panel.update(Group(Text(f'{status} · {date} · {age} · {snap.sample_ms:.0f} ms', style='bold'),
                                Text(localize(snap.reason, getattr(self.app, 'language', 'it')) if snap.reason else source,
                                     style='yellow' if snap.reason else 'grey70')))
@@ -346,7 +374,7 @@ class RegionScreen(LocalizedModalScreen):
         kind, state = self.query_one('#region-kind', Select).value, self.query_one('#region-state', Select).value
         filtered = filter_regions(regions, self.query_one('#region-search', Input).value, str(kind), str(state),
                                   getattr(self.app, 'language', 'it'))
-        sort = self.SORTS[self.sort_index]
+        sort = self.region_sorts[self.sort_index]
         ordered = sorted(filtered, key=lambda r: (r.start,) if sort == 'start' else
                          (getattr(r, sort) is None, -(getattr(r, sort) or 0), r.start))
         self.rows = {r.key: r for r in ordered}
@@ -361,8 +389,8 @@ class RegionScreen(LocalizedModalScreen):
         self.generation += 1
         for r in page_rows:
             category = (self.tr('category_' + r.category) if r.category in CATEGORIES else r.category)
-            table.add_row(f'{r.start:x}–{r.end:x}', Text(category),
-                          size(r.size), size(r.rss), size(r.pss), size(r.uss), size(r.swap), Text(r.permissions),
+            counters = () if self.platform == 'windows' else (size(r.rss), size(r.pss), size(r.uss), size(r.swap))
+            table.add_row(f'{r.start:x}–{r.end:x}', Text(category), size(r.size), *counters, Text(r.permissions),
                           Text(r.path or '[' + self.tr('category_anonymous').lower() + ']'), key=f'{self.generation}|{r.key}')
         if self.selected:
             table.move_cursor(row=self.page_keys.index(self.selected), animate=False)
@@ -510,9 +538,10 @@ class RegionScreen(LocalizedModalScreen):
 
     def action_mode(self) -> None:
         if self.comparison_mode:
-            metrics = ('rss', 'pss', 'uss', 'swap', 'size')
-            self.comparison_metric = metrics[(metrics.index(self.comparison_metric) + 1) % len(metrics)]
-            self.render_regions()
+            metrics = self._comparison_metrics()
+            if len(metrics) > 1:
+                self.comparison_metric = metrics[(metrics.index(self.comparison_metric) + 1) % len(metrics)]
+                self.render_regions()
             return
         self.mode = 'virtual' if self.mode == 'resident' else 'resident'
         self.render_map()
@@ -522,7 +551,7 @@ class RegionScreen(LocalizedModalScreen):
         if self.comparison_mode:
             self.comparison_sort = (self.comparison_sort + 1) % 4
         else:
-            self.sort_index = (self.sort_index + 1) % len(self.SORTS)
+            self.sort_index = (self.sort_index + 1) % len(self.region_sorts)
         self.render_regions()
 
     def _change_page(self, step: int) -> None:
@@ -560,42 +589,70 @@ class RegionScreen(LocalizedModalScreen):
             return
         self._invalidate_comparison()
         self.baseline = self.current_capture
+        self._set_comparison_mode(False)
         self.render_regions()
         self.notify(self.tr('region_notice_baseline_set'))
 
     def action_clear_baseline(self) -> None:
         self.baseline = None
+        self._compare_after_refresh = False
         self._invalidate_comparison()
-        if self.comparison_mode:
-            self.comparison_mode = False
-            self.page = 0
-            self.set_columns(False)
-            self.query_one('#comparison-state', Select).display = False
+        self._set_comparison_mode(False)
         self.render_regions()
 
+    def _has_distinct_samples(self) -> bool:
+        return (self.baseline is not None and self.current_capture is not None
+                and self.baseline.capture_id != self.current_capture.capture_id)
+
     def action_compare(self) -> None:
-        if not self.baseline or not self.current_capture:
+        if self.comparison_mode:
+            self._set_comparison_mode(False)
+            self.render_regions()
+            return
+        if self.baseline is None:
             self.notify(self.tr('region_notice_need_samples'), severity='warning')
             return
-        if not self.comparison_mode and self._comparison_error:
+        if not self._has_distinct_samples():
+            if self.offline:
+                self.notify(self.tr('region_notice_same_capture'), severity='warning')
+                return
+            self._compare_after_refresh = True
+            if self.loading:
+                self.render_summary()
+            else:
+                self.action_refresh_regions()
+            return
+        if self._comparison_error:
             # Only an explicit re-entry retries an error. Ordinary repaints
             # must never create an uncontrolled retry loop.
             self._invalidate_comparison()
-        self.comparison_mode = not self.comparison_mode
-        if not self.comparison_mode and self._comparison_pending is not None:
-            self._invalidate_comparison()
-        self.page = 0
-        self.query_one('#comparison-state', Select).display = self.comparison_mode
-        self.selected = None
-        self.set_columns(self.comparison_mode)
+        self._set_comparison_mode(True)
         self.render_regions()
+
+    def _set_comparison_mode(self, enabled: bool) -> None:
+        if enabled == self.comparison_mode:
+            return
+        if enabled:
+            self._region_location = self.selected, self.page
+            self.selected, self.page = None, 0
+        else:
+            if self._comparison_pending is not None:
+                self._invalidate_comparison()
+            self.selected, self.page = self._region_location
+            if self.loading:
+                self._restore_selected, self._restore_page = self._region_location
+        self.comparison_mode = enabled
+        self.query_one('#comparison-state', Select).display = enabled
+        self.set_columns(enabled)
+        self.refresh_bindings()
 
     def action_save_capture(self) -> None:
         if not self.current_capture:
             self.notify(self.tr('region_none'), severity='warning')
             return
         from .capture_dialog import CaptureSaveScreen
-        self.app.push_screen(CaptureSaveScreen(self.current_capture, self.baseline))
+        baseline = self.baseline if self._has_distinct_samples() else None
+        self.app.push_screen(CaptureSaveScreen(self.current_capture, baseline))
 
     def action_open_capture(self) -> None:
         from .capture_dialog import CaptureOpenScreen
@@ -615,7 +672,7 @@ class RegionScreen(LocalizedModalScreen):
         All callbacks are guarded by a request generation *and* capture identity;
         cancelling a thread is cooperative and never publishes partial results.
         """
-        if self.baseline is None or self.current_capture is None:
+        if not self._has_distinct_samples():
             return None
         current = (self.baseline, self.current_capture)
         if (self._comparison_inputs is not None and self._comparison_inputs[0] is current[0]
@@ -629,11 +686,14 @@ class RegionScreen(LocalizedModalScreen):
         return None
 
     def _invalidate_comparison(self) -> None:
+        had_metric_switch = self.comparison_mode and len(self._comparison_metrics()) > 1
         self._comparison_request += 1
         self._comparison_inputs = self._comparison_result = self._comparison_pending = None
         self._comparison_error = None
         if self.is_mounted:
             self.workers.cancel_group(self, 'region-comparison')
+            if had_metric_switch:
+                self.refresh_bindings()
 
     @work(thread=True, exclusive=True, group='region-comparison', description='Confronto regioni A/B')
     def calculate_comparison(self, request: int, baseline: CaptureSnapshot, current: CaptureSnapshot) -> None:
@@ -663,7 +723,15 @@ class RegionScreen(LocalizedModalScreen):
             return
         self._comparison_inputs = (baseline, current)
         self._comparison_result = result
+        if len(self._comparison_metrics()) > 1:
+            self.refresh_bindings()
         self.render_comparison()
+
+    def _comparison_metrics(self) -> tuple[str, ...]:
+        result = self._comparison_result
+        if result is None or not result.compatible:
+            return ()
+        return tuple(metric for metric in COMPARISON_METRICS if metric in result.comparable_metrics)
 
     def render_comparison(self) -> None:
         self.query_one('#region-map', RegionMap).display = False
@@ -676,9 +744,12 @@ class RegionScreen(LocalizedModalScreen):
         self.comparison_rows = {}
         self.query_one('#region-map', RegionMap).set_regions([], 'resident', None)
         self.query_one('#region-legend', Static).update('')
-        self.query_one('#region-map-note', Static).update(self.tr('comparison_hint'))
-        if not self.baseline or not self.current_capture:
-            self.query_one('#region-map-title', Static).update(self.tr('comparison_missing_current'))
+        metrics = self._comparison_metrics()
+        hint = 'comparison_hint' if len(metrics) > 1 else 'region_compare_back'
+        self.query_one('#region-map-note', Static).update(Text(self.tr(hint)))
+        if not self._has_distinct_samples():
+            notice = 'region_compare_loading' if self.loading else 'comparison_missing_current'
+            self.query_one('#region-map-title', Static).update(self.tr(notice))
             self.query_one('#region-count', Static).update('')
             self.render_comparison_inspector()
             return
@@ -694,6 +765,13 @@ class RegionScreen(LocalizedModalScreen):
             self.query_one('#region-count', Static).update('')
             self.render_comparison_inspector()
             return
+        if not metrics:
+            self.query_one('#region-map-title', Static).update(Text(self.tr('region_comparison_no_metrics'), style='yellow'))
+            self.query_one('#region-count', Static).update('')
+            self.render_comparison_inspector()
+            return
+        if self.comparison_metric not in metrics:
+            self.comparison_metric = metrics[0]
         metric = self.comparison_metric
         def signed(value):
             return 'n/a' if value is None else ('+' if value > 0 else '−' if value < 0 else '') + size(abs(value))
@@ -752,10 +830,13 @@ class RegionScreen(LocalizedModalScreen):
             details.update(self.tr('comparison_no_intervals'))
             return
         lines = [Text(f'{self.comparison_label(row.status)} · 0x{row.start:x}–0x{row.end:x}', style='bold')]
-        for metric in ('rss', 'pss', 'uss', 'swap', 'size'):
+        before = self.tr('region_comparison_before')
+        after = self.tr('region_comparison_after')
+        for metric in self._comparison_metrics():
             delta = row.delta(metric)
             change = 'n/a' if delta is None else ('+' if delta > 0 else '−' if delta < 0 else '') + size(abs(delta))
-            lines.append(Text(f'{self.metric_label(metric)} · A {size(row.value_a(metric))} · B {size(row.value_b(metric))} · Δ {change}'))
+            lines.append(Text(f'{self.metric_label(metric)} · {before} {size(row.value_a(metric))} · '
+                              f'{after} {size(row.value_b(metric))} · Δ {change}'))
         change_labels = {'permissions': 'region_column_permissions', 'path': 'region_column_file',
                          'category': 'region_column_type'}
         changes = ', '.join(self.tr(change_labels[name]) if name in change_labels else name for name in row.changes)
@@ -780,6 +861,9 @@ class RegionScreen(LocalizedModalScreen):
                 self.render_comparison()
             else:
                 self.render_map()
+        elif self.comparison_mode:
+            self._set_comparison_mode(False)
+            self.render_regions()
         else:
             self.action_close()
 

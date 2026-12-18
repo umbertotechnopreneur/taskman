@@ -45,8 +45,8 @@ class TranslationUITests(unittest.IsolatedAsyncioTestCase):
                     app.apply(fixture())
                     await pilot.pause()
                     panel = app.query_one('#device', Static)
-                    self.assertEqual(str(panel.border_title), translate(lang, 'slim'))
-                    self.assertIn(translate(lang, 'system_ram'), panel.content.renderables[0].plain)
+                    self.assertEqual(panel.content.renderables[1].plain, translate(
+                        lang, 'dashboard_ram', used='6.00 GiB', total='16.00 GiB', available='10.00 GiB'))
                     await pilot.resize_terminal(80, 24)
                     await pilot.pause()
                     self.assertGreaterEqual(app.query_one('#procs', DataTable).size.height, 4)

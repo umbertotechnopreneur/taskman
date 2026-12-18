@@ -1,4 +1,4 @@
-"""Build a TaskMan installer containing CPU TaskMan and RAM TaskMan from source."""
+"""Build a TaskMan installer containing RAM TaskMan from source."""
 
 from __future__ import annotations
 
@@ -20,13 +20,12 @@ from package_debian import package_deb
 
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.1.2'
-APPS = ('cputaskman', 'ramtaskman')
+VERSION = '0.1.3'
 
 
 @contextmanager
 def build_lock():
-    """Serialize suite builds while the app builders use their shared output paths."""
+    """Serialize TaskMan builds while using the shared application output paths."""
     directory = ROOT / 'build'
     directory.mkdir(parents=True, exist_ok=True)
     with (directory / 'suite.lock').open('a+b') as lock:
@@ -40,7 +39,7 @@ def build_lock():
 
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as error:
-            raise RuntimeError('Another TaskMan suite build is using this checkout') from error
+            raise RuntimeError('Another TaskMan build is using this checkout') from error
         yield
 
 
@@ -49,11 +48,10 @@ def build() -> None:
     formats = parser.add_mutually_exclusive_group(required=True)
     formats.add_argument('--msi', action='store_true', help='build the Windows x64 per-user MSI')
     formats.add_argument('--deb', action='store_true', help='build the Debian amd64 package on Linux')
-    parser.add_argument('--cpu-python', default=sys.executable, help='Python with CPU TaskMan release dependencies')
     parser.add_argument('--ram-python', default=sys.executable, help='Python with RAM TaskMan release dependencies')
     parser.add_argument('--wix', default='wix', help='path to the installed WiX 5 command')
     parser.add_argument('--wix-ui-extension', type=Path, help='path to an installed WiX UI extension DLL')
-    parser.add_argument('--unsigned', action='store_true', help='allow MSI packaging without a development signing kit')
+    parser.add_argument('--unsigned', action='store_true', help='allow unsigned MSI packaging on GitHub-hosted runners')
     args = parser.parse_args()
     if platform.machine().lower() not in ('amd64', 'x86_64'):
         parser.error('TaskMan installers require native x64 builds')
@@ -66,31 +64,29 @@ def build() -> None:
     if args.deb and not shutil.which('dpkg-deb'):
         parser.error('dpkg-deb is required to build the Debian package')
     # Preserve .venv/bin/python symlinks so the interpreter finds its pyvenv.cfg.
-    interpreters = [
-        os.path.abspath(shutil.which(python) or python)
-        for python in (args.cpu_python, args.ram_python)
-    ]
-    for python in interpreters:
-        if not Path(python).is_file():
-            parser.error(f'Python interpreter was not found: {python}')
+    python = os.path.abspath(shutil.which(args.ram_python) or args.ram_python)
+    if not Path(python).is_file():
+        parser.error(f'Python interpreter was not found: {python}')
+    project = ROOT / 'ramtaskman'
     extension = args.wix_ui_extension or (
-        ROOT / 'cputaskman/.wix/extensions/WixToolset.UI.wixext/5.0.2/wixext5/WixToolset.UI.wixext.dll'
+        project / '.wix/extensions/WixToolset.UI.wixext/5.0.2/wixext5/WixToolset.UI.wixext.dll'
     )
     if args.msi and not extension.is_file():
         parser.error('An installed WiX UI extension DLL is required. Supply --wix-ui-extension.')
 
     # Reuse the application builder's registered VibeWare signing integration.
-    spec = importlib.util.spec_from_file_location('cpu_release', ROOT / 'cputaskman/tools/build_release.py')
-    cpu_builder = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(cpu_builder)
-    signer = cpu_builder.development_signer()
-    if args.msi and signer is None and not args.unsigned:
+    builder = project / 'tools/build_release.py'
+    spec = importlib.util.spec_from_file_location('ram_release', builder)
+    ram_builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ram_builder)
+    signer = ram_builder.development_signer()
+    public_ci = args.unsigned and os.environ.get('RUNNER_ENVIRONMENT') == 'github-hosted'
+    if args.msi and signer is None and not public_ci:
         parser.error('Configure the registered VibeWare development signing kit before building the local MSI')
 
-    versions = {
-        app: tomllib.loads((ROOT / app / 'pyproject.toml').read_text(encoding='utf-8'))['project']['version']
-        for app in APPS
-    }
+    version = tomllib.loads((project / 'pyproject.toml').read_text(encoding='utf-8'))['project']['version']
+    if version != VERSION:
+        parser.error('The TaskMan version must match RAM TaskMan.')
     system = 'windows' if args.msi else 'linux'
     output = ROOT / 'dist/release'
     output.mkdir(parents=True, exist_ok=True)
@@ -102,36 +98,30 @@ def build() -> None:
             'TEMP': str(temporary), 'TMP': str(temporary), 'TMPDIR': str(temporary),
             'PYTHONDONTWRITEBYTECODE': '1',
         }
-        bundles = {}
-        for app, python in zip(APPS, interpreters):
-            # Always compile the current source before consuming its verified ZIP.
-            subprocess.run(
-                [python, str(ROOT / app / 'tools/build_release.py')],
-                cwd=ROOT / app, env=env, check=True, timeout=1200,
-            )
-            archive = ROOT / app / 'dist/release' / f'{app}-{versions[app]}-{system}-x64-portable.zip'
-            with zipfile.ZipFile(archive) as source:
-                source.extractall(work / 'bundles')
-                if args.deb:
-                    for entry in source.infolist():
-                        (work / 'bundles' / entry.filename).chmod(entry.external_attr >> 16 & 0o777)
-            bundles[app] = work / 'bundles' / app
+        # Always compile the current source before consuming its verified ZIP.
+        subprocess.run([python, str(builder)], cwd=project, env=env, check=True, timeout=1200)
+        archive = project / 'dist/release' / f'ramtaskman-{version}-{system}-x64-portable.zip'
+        with zipfile.ZipFile(archive) as source:
+            source.extractall(work / 'bundles')
+            if args.deb:
+                for entry in source.infolist():
+                    (work / 'bundles' / entry.filename).chmod(entry.external_attr >> 16 & 0o777)
+        bundle = work / 'bundles/ramtaskman'
 
         if args.msi:
             installer = work / f'taskman-{VERSION}-windows-x64.msi'
             subprocess.run([
                 args.wix, 'build', '-ext', str(extension), '-arch', 'x64',
-                '-d', f'Version={VERSION}', '-d', f'CpuBundleDir={bundles["cputaskman"]}',
-                '-d', f'RamBundleDir={bundles["ramtaskman"]}',
-                '-d', f'IconFile={ROOT / "ramtaskman/assets/ramtaskman.ico"}',
-                '-d', f'CpuIconFile={ROOT / "cputaskman/assets/cputaskman.ico"}',
+                '-d', f'Version={VERSION}', '-d', f'RamBundleDir={bundle}',
+                '-d', f'IconFile={project / "assets/ramtaskman.ico"}',
                 '-pdb', str(work / 'taskman.wixpdb'), '-o', str(installer),
                 str(ROOT / 'packaging/windows.wxs'),
             ], cwd=ROOT, env=env, check=True, timeout=600)
-            cpu_builder.sign(signer, installer)
+            if signer is not None:
+                ram_builder.sign_development_file(signer, installer)
         else:
             installer = work / f'taskman_{VERSION}_amd64.deb'
-            package_deb(ROOT, bundles, installer, VERSION, versions)
+            package_deb(project, bundle, installer, VERSION)
 
         with installer.open('rb') as stream:
             digest = hashlib.file_digest(stream, 'sha256').hexdigest()

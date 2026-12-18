@@ -47,13 +47,14 @@ def cell_widths(values: list[int], total: int, width: int) -> list[int]:
 
 class SystemRamBar:
     """Rich renderable uses the actual panel width, including after resize."""
-    def __init__(self, memory: SystemMemory, language: str = 'it') -> None:
+    def __init__(self, memory: SystemMemory, language: str = 'it', *, show_segments: bool = True) -> None:
         self.memory = memory
         self.language = language
+        self.show_segments = show_segments
 
     @property
     def detailed(self) -> bool:
-        return bool(self.memory.segments)
+        return self.show_segments and bool(self.memory.segments)
 
     def parts(self):
         if self.detailed:

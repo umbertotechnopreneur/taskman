@@ -38,23 +38,23 @@ anche con helper diversi. Utenti e istanze distinte restano separati. Senza ques
 identità (anche su Windows/macOS) si usa utente + eseguibile, oppure utente + nome
 come euristica se il percorso non è leggibile. L'inspector indica il metodo usato.
 
-**Ricerca e filtri:** premi **/** per cercare nome, eseguibile o PID esatto; **f** per
-scegliere utente e stato memoria (**con swap** o **dati parziali**). Si combinano fra loro.
-Un'applicazione corrisponde se un suo processo soddisfa la ricerca o lo stato memoria,
-ma il totale mantiene tutti i membri. Entrando nella vista processi rimangono i filtri.
-I filtri agiscono prima del limite Top 30; grafici e dashboard descrivono il sistema intero.
-**Invio** dalla ricerca torna alla tabella. **Esc** dai controlli o **Reset** cancella i
-filtri; **Esc** nella tabella dei processi torna alle app conservandoli. Dati parziali
-considera solo i contatori supportati dal sistema; swap sconosciuta non significa swap usata.
+**Ricerca e filtri.** Premi **/** per cercare un nome, un eseguibile o un PID esatto.
+Con **f** puoi filtrare per utente o stato della memoria. **Con swap** è disponibile
+su Linux. **Dati parziali** cerca letture mancanti tra i contatori supportati. I filtri
+si combinano e agiscono prima del limite dei 30 risultati. Se un processo corrisponde,
+compare l'intera applicazione e il totale include tutti i suoi processi. I grafici e
+i contatori del sistema riguardano l'intero campione. **Invio** dalla ricerca torna
+alla tabella. **Esc** nei controlli o **Reset** azzera i filtri. Nella tabella dei
+processi, **Esc** torna alle app e conserva i filtri.
 
 **d** apre il dettaglio RAM del gruppo o processo: PSS anonima/file/shmem, privata e
 condivisa clean/dirty, pagine anonime, LazyFree e THP. Campi solo Linux: altrove n/a.
 Le righe sono viste sovrapposte, non vanno sommate tutte. Il dettaglio fissa il campione
 all'apertura: chiudi e riapri per aggiornarlo. **Esc** o **d** chiude il dettaglio.
 
-**r** o **Invio** su un processo apre la mappa delle regioni Linux. Dentro un'app,
-**r** mostra prima i PID: ogni processo ha un proprio spazio virtuale. Le barre di **d**
-ripartiscono separatamente PSS e RSS; la swap resta fuori dalla RAM residente.
+**Invio** su un'app mostra i suoi processi. **Invio** o **r** su un processo apre le
+regioni di memoria. Ogni processo ha il proprio spazio di indirizzi virtuali. Le
+barre di **d** mostrano separatamente PSS e RSS.
 Nella mappa: **v** alterna RSS/indirizzi virtuali, **s** ordina, **/** cerca file o
 indirizzo 0x…, **f** filtra tipo/stato, **z** o **Invio** ingrandisce il vicinato della
 regione selezionata, **r** aggiorna, **Esc** azzera i filtri/esce dallo zoom/torna indietro.
@@ -65,23 +65,32 @@ private; heap/stack sono solo quelli riconosciuti. I campioni sono su richiesta 
 mostrano età, durata e limiti di lettura. Windows: solo intervalli virtuali sperimentali;
 macOS: mappa per regioni non disponibile.
 
-Nelle regioni **b** fissa A, **r** raccoglie B e **c** apre il confronto. In confronto,
-**v** cambia metrica, **s** ordine, **f** filtra lo stato e **Ctrl+B** rimuove A.
-**Ctrl+S** salva i campioni, **Ctrl+O** apre un file offline. I file contengono metadati
-e possono includere percorsi personali. I dati mancanti e le regioni riorganizzate
-restano n/a; stesso intervallo non dimostra la stessa allocazione né un memory leak.
+Nella mappa premi **b** per memorizzare un campione completo come **Prima**. Fai
+l'azione che vuoi osservare, poi premi **c** per acquisire il **Dopo** e confrontare.
+Se hai già acquisito il Dopo con **r**, **c** usa quel campione. **Esc** torna alla mappa.
+Nel confronto, **v** cambia metrica fra quelle disponibili, **s** cambia ordinamento
+e **f** filtra per stato. **Ctrl+B** rimuove il Prima. **Ctrl+S** salva un campione
+o due campioni distinti. **Ctrl+O** apre un file offline. I file contengono metadati
+e possono includere percorsi personali. Dove manca una variazione attendibile, per
+esempio dopo una riorganizzazione delle regioni, compare n/a. Lo stesso intervallo
+da solo non dimostra che l'allocazione sia rimasta identica o che ci sia una perdita.
 
-**n/a non è zero.** Un totale di applicazione è n/a se manca anche un solo valore.
-Letture indica la copertura PSS/USS. I totali visibili nel dashboard sono somme
-parziali delle sole letture disponibili e non rappresentano tutta la RAM del sistema.
+**n/a indica una misura indisponibile.** Un totale di applicazione è n/a se manca
+anche un solo valore. La copertura indica quanti processi hanno un valore per la
+metrica. Le somme nel riepilogo includono tutti i processi misurati anche con i
+filtri attivi.
 Le letture non sono atomiche: i processi possono cambiare durante il campionamento.
 Altri utenti, sandbox e permessi procfs possono impedire le letture. Nessuna elevazione automatica.
 HugeTLB non è incluso nei normali contatori RSS/PSS/USS qui mostrati.
 
 Il programma legge metadati: non legge /proc/PID/mem, cmdline, environment o contenuti delle app.
 
+La vista compatta parte ordinata per PSS su Linux e per USS su Windows. In basso trovi le azioni della vista corrente.
+
 **g** applicazioni/processi · **Invio** processi dell'app selezionata · **Esc** torna alle app
-**s** ordinamento · **c** grafico · **a** tutti/primi 30 · **m** compatto/completo
+**s** ordina per contatore supportato o nome · **c** grafico · **a** tutti/primi 30 · **m** diagnostica/compatto
+
+Nella diagnostica completa, premi **l** per alternare la barra della RAM di sistema, la ripartizione USS per app e la vista con i soli numeri.
 **/** ricerca · **f** filtri · **d** dettagli · **r** regioni · **p** pausa · **?** aiuto · **q** esci
 
 Grafici: ultimi 60 campioni, percentuali con scala 0–100. Lo spazio vuoto indica un dato assente.

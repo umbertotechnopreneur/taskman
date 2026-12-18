@@ -32,6 +32,9 @@ o `--json` per esportarlo in formato strutturato. [Installazione di uv](https://
 
 ## Esplora la memoria
 
+RAM TaskMan si apre in diagnostica completa. Al primo avvio interattivo trovi
+una guida rapida. Premi `m` per passare alla vista compatta.
+
 | Operazione | Tasto |
 | --- | --- |
 | Alternare vista compatta e diagnostica completa | `m` |
@@ -40,7 +43,7 @@ o `--json` per esportarlo in formato strutturato. [Installazione di uv](https://
 | Filtrare per utente o disponibilità delle letture | `f` |
 | Leggere i dettagli della riga selezionata | `d` |
 | Aprire le regioni di memoria di un processo | `r` sul processo |
-| Confrontare due letture | Nella vista regioni, `b` fissa A, `r` raccoglie B, `c` mostra il confronto. |
+| Confrontare due letture | Nella vista regioni, `b` memorizza il Prima. Dopo l’azione da osservare, premi `c` per confrontare. |
 | Consultare le definizioni dei contatori | `?` |
 | Uscire dal monitor | `q` dalla schermata principale |
 

@@ -98,6 +98,7 @@ class ApplicationBarUITests(unittest.IsolatedAsyncioTestCase):
         app = RamTaskManager(live=False, slim=False)
         async with app.run_test(size=(160, 48)) as pilot:
             app.apply(fixture())
+            await pilot.press('l')
             await pilot.pause()
             def bars():
                 return [r for r in app.query_one('#device', Static).content.renderables
@@ -133,9 +134,15 @@ class ApplicationBarUITests(unittest.IsolatedAsyncioTestCase):
             app.push_screen(screen)
             await pilot.pause()
             self.assertEqual(screen.mode, 'virtual')
-            self.assertEqual(screen.SORTS[screen.sort_index], 'start')
+            self.assertEqual(screen.region_sorts[screen.sort_index], 'start')
             self.assertIn('0x400000', str(screen.query_one('#region-map-title', Static).content))
             self.assertNotIn('n/a', screen.query_one('#region-map', RegionMap).render().plain)
+            table = screen.query_one('#region-table', DataTable)
+            self.assertNotIn('rss', [column.value for column in table.columns])
+            await pilot.press('v', 's')
+            await pilot.pause()
+            self.assertEqual(screen.mode, 'virtual')
+            self.assertEqual(screen.region_sorts[screen.sort_index], 'size')
             def process_bars():
                 return [r for r in screen.query_one('#region-memory', Static).content.renderables
                         if getattr(r, 'metric', None) == 'USS PID / RAM']

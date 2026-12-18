@@ -48,9 +48,10 @@ class CaptureSaveScreen(_LocalizedCaptureScreen):
     def compose(self) -> ComposeResult:
         status = self.tr('complete' if self.current.complete else 'partial_sample')
         when = datetime.fromtimestamp(self.current.taken).strftime('%Y-%m-%d %H:%M:%S')
+        title = self.tr('capture_save_comparison' if self.baseline is not None else 'capture_save_sample')
         with Vertical():
             yield Static(Text(self.tr('capture_save_title', name=self.current.name, pid=self.current.pid,
-                                      time=when, status=status), style='bold'))
+                                      time=when, status=status, action=title), style='bold'))
             yield Static(self.tr('capture_count', count=1 + int(self.baseline is not None)))
             yield Input(placeholder=self.tr('capture_path'), id='capture-path')
             with Horizontal():

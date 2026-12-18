@@ -3,6 +3,30 @@
 > Development and verification: Linux and Windows. macOS is experimental,
 > untested and unvalidated by the project because we have no Mac available.
 
+## 0.1.3
+
+- Open the interactive monitor in full diagnostics and show a guide to four
+  shortcuts on first launch.
+- Redesigned the compact dashboard for an 80 × 24 terminal. System RAM, the
+  sample time, measurement coverage, and the table are visible together.
+  The footer shows shortcuts for the current view. Press `m` to switch views.
+- Put the primary memory metric beside each application or process name.
+  It defaults to PSS on Linux and USS on Windows. Sorting skips unsupported
+  metrics. When measurements are unavailable for every application, the
+  dashboard shows the list by name and offers a shortcut to the process view.
+- Simplified Before/After region comparisons. Press `b` to mark the Before
+  sample, then `c` to capture After when needed and compare. `Esc` returns to
+  the region map and restores your selection. Save one sample or a pair of
+  distinct samples for offline review.
+- The experimental Windows region view focuses on virtual address ranges.
+  Comparisons open with virtual address space as the selected metric.
+- The dashboard computes application groups once per sample and updates
+  changed cells in place when the columns and row order stay the same.
+- Updated interface labels and built-in help in all ten languages.
+- Archived CPU TaskMan in the repository and removed it from active build and
+  release workflows. The TaskMan-named Windows and Debian installers now
+  package RAM TaskMan only and retain their existing package identities.
+
 ## 0.1.2 — December 13, 2026
 
 - Moved RAM TaskMan into the TaskMan repository alongside experimental CPU

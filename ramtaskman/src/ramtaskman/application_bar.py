@@ -1,8 +1,10 @@
 """USS consumption by complete application groups, never physical addresses."""
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from .memory_bars import MemoryBreakdownBar, MemoryPart
-from .models import ProcessMemory, Snapshot
+from .models import ApplicationMemory, ProcessMemory, Snapshot
 from .i18n import translate
 
 
@@ -10,8 +12,9 @@ COLORS = ('#3b82f6', '#22c55e', '#f59e0b', '#a78bfa', '#22d3ee',
           '#f472b6', '#f97316', '#a3e635', '#e879f9', '#2dd4bf')
 
 
-def application_uss_bar(snapshot: Snapshot, language: str = 'it') -> MemoryBreakdownBar:
-    apps = snapshot.applications
+def application_uss_bar(snapshot: Snapshot, language: str = 'it', *,
+                        applications: Sequence[ApplicationMemory] | None = None) -> MemoryBreakdownBar:
+    apps = snapshot.applications if applications is None else applications
     complete = [(app, value) for app in apps
                 if (value := app.total('uss')) is not None and value >= 0]
     complete.sort(key=lambda item: (-item[1], item[0].key))

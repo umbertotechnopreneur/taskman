@@ -23,23 +23,27 @@ A estrutura visual do gputaskman, adaptada à memória no Linux, Windows e macOS
 
 **Aplicativo:** no Linux um cgroup systemd explícito identifica a instância do app, incluindo auxiliares com executáveis diferentes. Usuários e instâncias distintos permanecem separados. Sem essa identidade, inclusive no Windows/macOS, o agrupamento usa usuário + executável ou, se o caminho não é legível, usuário + nome como heurística. O inspetor mostra o método.
 
-**Busca e filtros:** **/** busca nome, executável ou PID exato; **f** seleciona usuário e estado de memória (**com swap** ou **dados parciais**). Filtros se combinam. Um app corresponde se um processo satisfaz a busca ou estado, mas seu total mantém todos os membros. Os filtros permanecem na vista de processos. Aplicam-se antes do Top 30; gráficos e painel descrevem todo o sistema. **Enter** na busca retorna à tabela. **Esc** nos controles ou **Reset** limpa filtros; **Esc** na tabela de processos volta aos apps mantendo-os. Dados parciais considera apenas contadores suportados; swap desconhecida não significa swap usada.
+**Busca e filtros:** **/** busca nome, executável ou PID exato; **f** seleciona usuário e estado de memória (**dados parciais** e, no Linux, **com swap**). Filtros se combinam. Um app corresponde se um processo satisfaz a busca ou estado, mas seu total mantém todos os membros. Os filtros permanecem na vista de processos. Aplicam-se antes do Top 30; gráficos e painel descrevem todo o sistema. **Enter** na busca retorna à tabela. **Esc** nos controles ou **Reset** limpa filtros; **Esc** na tabela de processos volta aos apps mantendo-os. Dados parciais considera apenas contadores suportados; swap desconhecida não significa swap usada.
 
 **d** abre detalhes RAM do grupo ou processo: PSS anônima/arquivo/shmem, privada e compartilhada clean/dirty, páginas anônimas, LazyFree e THP. São campos Linux: em outros sistemas n/a. As linhas são vistas sobrepostas e não devem ser todas somadas. A amostra é fixada ao abrir; feche e reabra para atualizar. **Esc** ou **d** fecha os detalhes.
 
-**r** ou **Enter** em um processo abre o mapa de regiões Linux. Em um app, **r** mostra primeiro os PID: cada processo tem espaço virtual próprio. As barras de **d** dividem PSS e RSS separadamente; swap fica fora da RAM residente.
+**Enter** em um app mostra seus processos. **Enter** ou **r** em um processo abre suas regiões de memória. Cada processo tem seu próprio espaço de endereços virtuais. As barras de **d** mostram PSS e RSS separadamente.
 
 No mapa: **v** alterna RSS/endereços virtuais, **s** ordena, **/** busca arquivo ou endereço 0x…, **f** filtra tipo/estado, **z** ou **Enter** amplia a vizinhança da região selecionada, **r** atualiza e **Esc** limpa filtros/sai do zoom/volta. O mapa segue endereços virtuais, não quadros físicos. Lacunas são excluídas da escala virtual e marcadas com │; regiões menores que um caractere continuam na tabela. Tipo indica a origem, não o conteúdo: um arquivo pode conter páginas CoW privadas; heap/pilha só recebem esse nome quando reconhecidos. Amostras são sob demanda e mostram idade, duração e limites de leitura. Windows: somente intervalos virtuais experimentais; macOS: mapa de regiões indisponível.
 
-Nas regiões, **b** fixa A, **r** coleta B e **c** abre comparação. Nela **v** muda a métrica, **s** a ordem, **f** filtra estado e **Ctrl+B** remove A. **Ctrl+S** salva amostras; **Ctrl+O** abre um arquivo offline. Arquivos contêm metadados e podem incluir caminhos pessoais. Dados ausentes e regiões reorganizadas ficam n/a; o mesmo intervalo não prova a mesma alocação nem vazamento de memória.
+No mapa de regiões, pressione **b** para registrar uma leitura completa como **Antes**. Faça a alteração que deseja observar e pressione **c** para medir **Depois** e comparar. Se você já mediu Depois com **r**, **c** usa essa leitura. **Esc** volta ao mapa. Nela **v** muda a métrica, **s** a ordem, **f** filtra estado e **Ctrl+B** limpa Antes. **Ctrl+S** salva uma amostra ou duas amostras distintas. **Ctrl+O** abre um arquivo offline. Arquivos contêm metadados e podem incluir caminhos pessoais. Dados ausentes e regiões reorganizadas ficam n/a; o mesmo intervalo não prova a mesma alocação nem vazamento de memória.
 
-**n/a não é zero.** O total de um app é n/a se faltar um único valor. Leituras mostra cobertura PSS/USS. Totais visíveis são somas parciais das leituras disponíveis e não toda a RAM do sistema. Leituras não são atômicas: processos podem mudar durante a amostragem. Outros usuários, ambientes isolados e permissões procfs podem bloqueá-las. Não há elevação automática. HugeTLB é excluído dos contadores RSS/PSS/USS comuns mostrados.
+**n/a não é zero.** O total de um app é n/a se faltar um único valor. A cobertura indica quantos processos têm uma leitura para cada contador. As somas incluem todos os processos medidos, mesmo quando a tabela está filtrada. Leituras não são atômicas: processos podem mudar durante a amostragem. Outros usuários, ambientes isolados e permissões procfs podem bloqueá-las. Não há elevação automática. HugeTLB é excluído dos contadores RSS/PSS/USS comuns mostrados.
 
 O programa lê metadados, não /proc/PID/mem, cmdline, environment ou conteúdo dos apps.
 
+A vista compacta começa ordenada por PSS no Linux e por USS no Windows. O rodapé mostra as ações da vista atual.
+
 **g** apps/processos · **Enter** processos do app selecionado · **Esc** voltar aos apps
 
-**s** ordenação · **c** gráfico · **a** todos/primeiros 30 · **m** compacto/completo
+**s** ordenar por contador compatível ou nome · **c** gráfico · **a** todos/primeiros 30 · **m** diagnóstico/compacto
+
+No diagnóstico completo, prima **l** para alternar entre a barra de RAM do sistema, a distribuição de USS por aplicação e a vista só com números.
 
 **/** busca · **f** filtros · **d** detalhes · **r** regiões · **p** pausa · **?** ajuda · **q** sair
 

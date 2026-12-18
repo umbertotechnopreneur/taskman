@@ -19,12 +19,9 @@ from test_region_ui import FakeReader
 
 SIZES = ((160, 48), (80, 24))
 DASHBOARD_BINDINGS = {
-    'quit': 'footer_quit', 'cycle_sort': 'footer_sort',
-    'cycle_chart': 'footer_chart', 'toggle_all': 'footer_all_top',
-    'toggle_group': 'footer_apps_pids', 'toggle_monitoring': 'footer_slim_full',
+    'select_cursor': 'footer_view_regions', 'quit': 'footer_quit',
+    'toggle_monitoring': 'footer_diagnostics', 'back': 'footer_apps',
     'pause': 'footer_pause', 'help': 'footer_help', 'search': 'footer_search',
-    'filters': 'footer_filter', 'detail': 'footer_detail', 'regions': 'footer_regions',
-    'command_palette': 'footer_palette',
 }
 REGION_BINDINGS = {
     'back': 'footer_back', 'close': 'footer_close',
@@ -35,6 +32,8 @@ REGION_BINDINGS = {
     'save_capture': 'save', 'open_capture': 'open',
     'previous_page': 'footer_previous_page', 'next_page': 'footer_next_page',
 }
+OFFLINE_BINDINGS = {action: key for action, key in REGION_BINDINGS.items()
+                    if action not in ('refresh_regions', 'baseline', 'clear_baseline')}
 
 
 def binding_state(node):
@@ -97,15 +96,26 @@ class LocalizedUITests(unittest.IsolatedAsyncioTestCase):
                         await pilot.resize_terminal(*size)
                         await pilot.pause()
                         self.assert_footer(app.screen, DASHBOARD_BINDINGS, language, size)
-                        self.assertGreaterEqual(app.query_one('#procs', DataTable).size.height, 4)
-                        self.assertIn(translate(language, 'tech_partition_missing', fields='MemFree'),
-                                      plain_content(app.query_one('#device', Static)))
-                        self.assertIn(translate(language, 'tech_global_swap_unavailable'),
-                                      plain_content(app.query_one('#system', Static)))
+                        footer_line = app.screen._compositor.render_strips()[-1].text
+                        self.assertIn(translate(language, 'footer_help'), footer_line)
+                        self.assertIn(translate(language, 'footer_view_regions'), footer_line)
+                        table = app.query_one('#procs', DataTable)
+                        self.assertGreaterEqual(table.size.height, 12)
+                        self.assertIn(translate(language, 'ram_pss'), table.render_line(0).text)
                         reason = translate(language, 'tech_reasons_join',
                                            first=translate(language, 'tech_rss_denied'),
                                            second=translate(language, 'tech_uss_denied'))
                         self.assertIn(reason, plain_content(app.query_one('#inspector', Static)))
+
+                    await pilot.press('m')
+                    await pilot.pause()
+                    self.assertFalse(app.monitoring)
+                    self.assertIn(translate(language, 'tech_partition_missing', fields='MemFree'),
+                                  plain_content(app.query_one('#device', Static)))
+                    self.assertIn(translate(language, 'tech_global_swap_unavailable'),
+                                  plain_content(app.query_one('#system', Static)))
+                    await pilot.press('m')
+                    await pilot.pause()
 
                     # Closing a modal must restore the owning dashboard's language.
                     await pilot.press('d')
@@ -211,7 +221,7 @@ class LocalizedUITests(unittest.IsolatedAsyncioTestCase):
                         for size in SIZES:
                             await pilot.resize_terminal(*size)
                             await pilot.pause()
-                            self.assert_footer(screen, REGION_BINDINGS, language, size)
+                            self.assert_footer(screen, OFFLINE_BINDINGS, language, size)
                             self.assertTrue(screen.offline)
                             self.assertIsNone(screen.provider)
                             self.assertIn(captured_reason,
@@ -253,4 +263,4 @@ class LocalizedUITests(unittest.IsolatedAsyncioTestCase):
                             await pilot.press('escape')
                             await pilot.pause()
                             self.assertIs(app.screen, screen)
-                            self.assert_footer(screen, REGION_BINDINGS, language, size)
+                            self.assert_footer(screen, OFFLINE_BINDINGS, language, size)

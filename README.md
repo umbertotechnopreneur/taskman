@@ -12,7 +12,7 @@ RAM TaskMan is a terminal memory monitor for Windows and Linux, by [Umberto Giac
 [See it in action](#see-it-in-action) · [Install or run from source](#install-or-run-from-source) · [Browse releases][releases] · [Visit our site][project-site]
 
 > [!NOTE]
-> [CPU TaskMan](cputaskman/README.md) is an experiment and will likely be deprecated. Avoid adopting it for regular use.
+> [CPU TaskMan is archived](cputaskman/README.md). Its source stays in this repository for reference. Active development, automated checks and installers focus on RAM TaskMan.
 
 ## See it in action
 
@@ -39,13 +39,15 @@ RAM TaskMan is a terminal memory monitor for Windows and Linux, by [Umberto Giac
 
 Choose a Windows MSI, a portable ZIP or a Debian package. After installing, launch the app with `ramtaskman`. [RAM TaskMan package guide][ram-packages]
 
+If you already use the TaskMan-named installer, use the same package family for upgrades. It now installs RAM TaskMan only. [TaskMan installer guide](packaging/README.md)
+
 To run from source, install Python 3.11+ and [uv](https://docs.astral.sh/uv/). From `ramtaskman/`, run `.\run.cmd` in PowerShell or `./run.sh` on Linux. Use `--once` for one text report or `--json` for a structured sample. Add `--language en` to start RAM TaskMan in English.
 
 Development and verification cover Windows and Linux. RAM TaskMan's experimental macOS backend is untested and outside CI.
 
 ## Credits and license
 
-RAM TaskMan adapts parts of the terminal interface from Scott Hanselman's [GPU Taskman](https://github.com/shanselman/gputaskman). Both apps use the MIT license and retain their upstream notices. [Provenance](ramtaskman/docs/upstream.md) · [RAM license](ramtaskman/LICENSE) · [CPU license](cputaskman/LICENSE)
+RAM TaskMan adapts parts of the terminal interface from Scott Hanselman's [GPU Taskman](https://github.com/shanselman/gputaskman). RAM TaskMan and the archived CPU TaskMan use the MIT license and retain their upstream notices. [Provenance](ramtaskman/docs/upstream.md) · [RAM license](ramtaskman/LICENSE) · [CPU license](cputaskman/LICENSE)
 
 Want to help? [Open an issue](https://github.com/umbertotechnopreneur/taskman/issues) with the app, operating system and steps to reproduce, or see the [contribution guide](ramtaskman/CONTRIBUTING.md).
 

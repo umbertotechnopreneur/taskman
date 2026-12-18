@@ -1,10 +1,6 @@
 name: Build native packages and releases
 
 on:
-  push:
-    tags: ['v*']
-    branches: ['**']
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -17,8 +13,6 @@ concurrency:
 jobs:
   checks:
     uses: ./.github/workflows/ci.yml
-    with:
-      project: ${{ (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/codex/release-') || github.event_name == 'workflow_dispatch') && 'all' || 'ramtaskman' }}
 
   package:
     name: Package (${{ matrix.platform }})
@@ -91,7 +85,7 @@ jobs:
           retention-days: 30
 
   suite:
-    name: Package TaskMan suite (${{ matrix.platform }})
+    name: Package TaskMan installer (${{ matrix.platform }})
     if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/codex/release-') || github.event_name == 'workflow_dispatch'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
@@ -110,11 +104,10 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: '3.13'
-      - run: uv sync --project cputaskman --locked --group release
       - run: uv sync --project ramtaskman --locked --group release
-      - name: Check suite version matches RAM TaskMan
+      - name: Check installer version matches RAM TaskMan
         run: uv run --project ramtaskman --locked python -B -c "import sys; sys.path.insert(0, 'tools'); from build_release import VERSION; from ramtaskman import __version__; assert VERSION == __version__"
-      - name: Build and verify Windows suite
+      - name: Build and verify TaskMan MSI
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -122,57 +115,58 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           $wix = "$env:RUNNER_TEMP/wix5/wix.exe"
           dotnet tool install --tool-path "$env:RUNNER_TEMP/wix5" wix --version 5.0.2
-          Push-Location cputaskman
+          Push-Location ramtaskman
           try { & $wix extension add WixToolset.UI.wixext/5.0.2 } finally { Pop-Location }
-          cputaskman/.venv/Scripts/python.exe -B tools/build_release.py --msi --unsigned --wix $wix `
-            --cpu-python cputaskman/.venv/Scripts/python.exe --ram-python ramtaskman/.venv/Scripts/python.exe
+          ramtaskman/.venv/Scripts/python.exe -B tools/build_release.py --msi --unsigned --wix $wix `
+            --ram-python ramtaskman/.venv/Scripts/python.exe
           $msi = Get-ChildItem dist/release/taskman-*-windows-x64.msi | Select-Object -ExpandProperty FullName
-          if (!$msi) { throw 'Missing TaskMan suite MSI.' }
-          function Invoke-SuiteMsi([string] $action) {
+          if (!$msi) { throw 'Missing TaskMan MSI.' }
+          function Invoke-TaskManMsi([string] $action) {
             $result = Start-Process msiexec.exe -ArgumentList @($action, ('"' + $msi + '"'), '/qn', '/norestart') -WindowStyle Hidden -Wait -PassThru
             if ($result.ExitCode -ne 0) { throw "msiexec $action failed with exit code $($result.ExitCode)." }
           }
           $install = Join-Path $env:LOCALAPPDATA 'Programs/TaskMan'
           $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'TaskMan'
+          $ramFolder = Join-Path $install 'ramtaskman'
+          $cpuFolder = Join-Path $install 'cputaskman'
           [string] $originalPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-          Invoke-SuiteMsi '/i'
+          Invoke-TaskManMsi '/i'
           try {
             $userPath = [Environment]::GetEnvironmentVariable('Path', 'User').Split(';').TrimEnd('\')
-            foreach ($app in @('cputaskman', 'ramtaskman')) {
-              $appFolder = Join-Path $install $app
-              if ($userPath -notcontains $appFolder) { throw "$app is missing from the user PATH." }
-              $expected = & "$app/.venv/Scripts/$app.exe" --version
-              $actual = & (Join-Path $appFolder "$app.exe") --version
-              if ($actual -ne $expected) { throw "$app installed version differs from source." }
-            }
-            foreach ($shortcut in @('CPU TaskMan.lnk', 'RAM TaskMan.lnk')) {
-              if (!(Test-Path -LiteralPath (Join-Path $menu $shortcut))) { throw "Missing $shortcut." }
+            if ($userPath -notcontains $ramFolder) { throw 'RAM TaskMan is missing from the user PATH.' }
+            $expected = & './ramtaskman/.venv/Scripts/ramtaskman.exe' --version
+            $actual = & (Join-Path $ramFolder 'ramtaskman.exe') --version
+            if ($actual -ne $expected) { throw 'Installed RAM TaskMan version differs from source.' }
+            if (!(Test-Path -LiteralPath (Join-Path $menu 'RAM TaskMan.lnk'))) { throw 'Missing RAM TaskMan shortcut.' }
+            if (($userPath -contains $cpuFolder) -or (Test-Path -LiteralPath $cpuFolder) -or
+                (Test-Path -LiteralPath (Join-Path $menu 'CPU TaskMan.lnk'))) {
+              throw 'TaskMan MSI installed archived CPU TaskMan components.'
             }
           } finally {
-            Invoke-SuiteMsi '/x'
+            Invoke-TaskManMsi '/x'
           }
           [string] $restoredPath = [Environment]::GetEnvironmentVariable('Path', 'User')
           if ($restoredPath.TrimEnd(';') -cne $originalPath.TrimEnd(';') -or (Test-Path $install) -or (Test-Path $menu)) {
-            throw 'Suite uninstall left files, shortcuts or PATH changes behind.'
+            throw 'TaskMan uninstall left files, shortcuts or PATH changes behind.'
           }
-      - name: Build and verify Debian suite
+      - name: Build and verify TaskMan Debian package
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          cputaskman/.venv/bin/python -B tools/build_release.py --deb \
-            --cpu-python cputaskman/.venv/bin/python --ram-python ramtaskman/.venv/bin/python
+          ramtaskman/.venv/bin/python -B tools/build_release.py --deb \
+            --ram-python ramtaskman/.venv/bin/python
           package=(dist/release/taskman_*_amd64.deb)
           version=$(dpkg-deb -f "${package[0]}" Version)
           sudo apt-get install -y "./${package[0]}"
           trap 'sudo apt-get remove -y taskman' EXIT
           test "$(dpkg-query -W -f='${Version}' taskman)" = "$version"
-          for app in cputaskman ramtaskman; do
-            test "$(/usr/bin/"$app" --version)" = "$("$app/.venv/bin/$app" --version)"
-          done
+          test "$(/usr/bin/ramtaskman --version)" = "$(ramtaskman/.venv/bin/ramtaskman --version)"
           test "$(/usr/bin/rtm --version)" = "$(ramtaskman/.venv/bin/ramtaskman --version)"
+          test ! -e /opt/taskman/cputaskman
+          test ! -e /usr/bin/cputaskman
+          test ! -L /usr/bin/cputaskman
           sudo apt-get remove -y taskman
           trap - EXIT
-          test ! -e /opt/taskman/cputaskman/cputaskman
           test ! -e /opt/taskman/ramtaskman/ramtaskman
           test ! -L /usr/bin/rtm
       - uses: actions/upload-artifact@v4

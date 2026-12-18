@@ -227,8 +227,9 @@ def main() -> int:
                     for row in snap.applications:
                         console.print(Text(row.name + ': ' + value_text(row, snap, price)))
         else:
-            from .app import RamTaskManager
-            RamTaskManager(collector, args.interval, args.processes, language=language, ram_price=price).run()
+            from .app import RamTaskManager, welcome_marker
+            RamTaskManager(collector, args.interval, args.processes, slim=False,
+                           language=language, ram_price=price, welcome_path=welcome_marker()).run()
     except (RuntimeError, OSError, KeyError) as error:
         print('ramtaskman: ' + localize(error_text(error), language), file=sys.stderr)
         return 1
