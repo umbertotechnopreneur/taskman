@@ -6,6 +6,7 @@ Screen.constrained #history { display: none; }
 #system { height: auto; border: round $success; padding: 0 1; }
 #history { height: 2; margin: 0 1; }
 #search { height: 1; border: none; padding: 0 1; }
+#matches { height: auto; padding: 0 1; color: $text-muted; }
 #procs { height: 1fr; min-height: 4; }
 
 ProcessDetail { background: $surface; }
@@ -13,3 +14,15 @@ ProcessDetail #detail-title { height: auto; border: round $accent; padding: 0 1;
 ProcessDetail TabbedContent { height: 1fr; }
 ProcessDetail VerticalScroll { padding: 0 1; }
 ProcessDetail Static { width: 1fr; height: auto; }
+
+Commands, Preferences { align: center middle; }
+Commands > Vertical, Preferences > Vertical {
+    width: 68; max-width: 96%; height: 15; max-height: 94%;
+    border: round $accent; background: $surface; padding: 0 1;
+}
+Preferences > Vertical { height: 12; }
+Commands #query, Commands #query:focus { height: 1; border: none; padding: 0 1; }
+Commands OptionList, Preferences OptionList { height: 1fr; border: none; padding: 0; }
+Commands Static, Preferences Static { height: auto; }
+Preferences #pref-message { color: $warning; }
+Commands #command-hint { color: $text-muted; }

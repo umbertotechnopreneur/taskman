@@ -58,7 +58,7 @@ def theme_directory() -> Path:
 
 def read_theme(path: Path) -> str | None:
     try:
-        theme = path.read_text(encoding='utf-8').strip()
+        theme = path.read_text(encoding='utf-8-sig').strip()
     except (OSError, UnicodeError):
         return None
     return theme if theme in PALETTES else None
@@ -172,7 +172,8 @@ class BrandMark(Static):
                 art.append('\n' + self.credit, style='dim')
             self.update(art)
             return
-        title = self.title if self.centered or not self.product else '◉ ' + self.title
+        marker = '◉ ' if getattr(self.app, 'emoji', True) else ''
+        title = self.title if self.centered or not self.product else marker + self.title
         wordmark = Text(no_wrap=True, overflow='ellipsis')
         if self.centered:
             wordmark.append(' ' * max(0, (width - cell_len(title)) // 2))
@@ -213,6 +214,8 @@ class FramedHeading(Static):
 
 class ThemeScreen(ModalScreen[None]):
     BINDINGS = [
+        Binding('f1', 'app.help', 'Aiuto', show=False),
+        Binding('ctrl+k', 'app.commands', 'Comandi', show=False, priority=True),
         Binding('left', 'cycle_palette(-1)', show=False, priority=True),
         Binding('right', 'cycle_palette(1)', show=False, priority=True),
         Binding('up', 'move_scope(-1)', show=False, priority=True),

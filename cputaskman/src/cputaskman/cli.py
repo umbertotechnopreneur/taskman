@@ -6,7 +6,7 @@ import math
 import sys
 from time import sleep
 
-from . import __version__
+from . import __version__, about
 from .collector import Collector
 from .presentation import literal, memory, percent, ranked
 
@@ -25,10 +25,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog='cputaskman', description='Monitora CPU e processi su Windows e Linux.')
     parser.add_argument('--version', action='version', version=__version__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--about', action='store_true', help='Informazioni su CPU TaskMan')
     mode.add_argument('--once', action='store_true', help='stampa un campione e termina')
     mode.add_argument('--json', action='store_true', help='stampa un campione JSON e termina')
     parser.add_argument('--interval', type=interval_seconds, default=1.0, metavar='SECONDI')
     args = parser.parse_args(argv)
+    if args.about:
+        print(about.plain_text())
+        return 0
     if sys.platform != 'win32' and not sys.platform.startswith('linux'):
         parser.exit(1, 'CPU taskman supporta Windows e Linux.\n')
 

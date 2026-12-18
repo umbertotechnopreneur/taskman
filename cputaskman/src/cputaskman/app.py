@@ -8,16 +8,18 @@ from dataclasses import replace
 import psutil
 from rich.cells import cell_len
 from rich.text import Text
-from textual import on, work
+from textual import events, on, work
 from textual.app import App, ComposeResult
 from textual.binding import ActiveBinding, Binding
 from textual.containers import Vertical, VerticalScroll
+from textual.filter import Monochrome
 from textual.screen import ModalScreen, Screen
 from textual.widgets import Button, DataTable, Footer, Input, Rule, Sparkline, Static, TabbedContent, TabPane
 
-from . import __version__
+from . import __version__, about
 from .cli_theme import BrandMark, FramedHeading, ThemeScreen, register_palettes
 from .collector import Collector, inspect_process
+from .commands import Command, Commands, Preferences, invalid_preferences, preferences
 from .models import Inspection, Process, Sample
 from .presentation import literal, memory, percent, ranked
 
@@ -32,7 +34,8 @@ def sequence_text(values) -> Text:
 class ProcessDetail(ModalScreen[None]):
     BINDINGS = [
         Binding('escape', 'dismiss', 'Chiudi'), Binding('r', 'reload', 'Aggiorna'),
-        Binding('a,f1', 'app.about', 'Informazioni'), Binding('t,f2', 'app.themes', 'Temi'),
+        Binding('f1', 'app.help', 'Aiuto'), Binding('ctrl+k', 'app.commands', 'Comandi', priority=True),
+        Binding('a', 'app.about', 'Informazioni'), Binding('t,f2', 'app.themes', 'Temi'),
     ]
 
     def __init__(self, row: Process) -> None:
@@ -73,7 +76,7 @@ class ProcessDetail(ModalScreen[None]):
         try:
             detail = inspect_process(self.row)
         except (OSError, psutil.Error, NotImplementedError):
-            detail = Inspection(notices=('Lettura dei dettagli non riuscita.',))
+            detail = Inspection(notices=('Lettura dei dettagli non riuscita. Premi R per riprovare.',))
         self.app.call_from_thread(self.show_detail, request, detail)
 
     def show_detail(self, request: int, detail: Inspection) -> None:
@@ -109,8 +112,9 @@ class ProcessDetail(ModalScreen[None]):
 
 class HelpScreen(ModalScreen[None]):
     BINDINGS = [
-        Binding('escape,q,question_mark', 'dismiss', 'Chiudi'),
-        Binding('a,f1', 'app.about', 'Informazioni'), Binding('t,f2', 'app.themes', 'Temi'),
+        Binding('escape,q,f1,question_mark', 'dismiss', 'Chiudi'),
+        Binding('a', 'app.about', 'Informazioni'), Binding('t,f2', 'app.themes', 'Temi'),
+        Binding('ctrl+k', 'app.commands', 'Comandi', priority=True),
     ]
     AUTO_FOCUS = '#close-help'
     DEFAULT_CSS = """
@@ -123,20 +127,20 @@ class HelpScreen(ModalScreen[None]):
     HelpScreen Button { margin-top: 1; width: auto; }
     """
 
+    def __init__(self, context: str) -> None:
+        super().__init__()
+        self.context = context
+
     def compose(self) -> ComposeResult:
         with Vertical():
-            yield BrandMark('SCORCIATOIE')
+            yield FramedHeading('Scorciatoie')
             with VerticalScroll():
                 yield Static(
-                    'Invio  Mostra i dettagli del processo\n'
-                    'Esc    Torna alla tabella o chiudi la finestra\n'
-                    '/      Cerca per nome o PID\n'
-                    'S      Ordina per CPU, RAM o nome\n'
-                    'P      Metti in pausa o riprendi (anche Spazio)\n'
-                    'R      Aggiorna i dettagli del processo\n'
-                    'A / F1 Informazioni\n'
-                    'T / F2 Temi\n'
-                    'Q      Esci dal monitor',
+                    self.context + '\n\nCtrl+K   Comandi e preferenze\n'
+                    'F1       Aiuto\n'
+                    'A        Informazioni\n'
+                    'T / F2   Temi\n'
+                    'Esc      Chiudi la finestra',
                     markup=False,
                 )
             yield Button('Chiudi', id='close-help', compact=True)
@@ -147,16 +151,18 @@ class HelpScreen(ModalScreen[None]):
 
 class AboutScreen(ModalScreen[None]):
     BINDINGS = [
-        Binding('escape,enter,q,a,f1', 'dismiss', 'Chiudi', priority=True),
+        Binding('escape,enter,q,a', 'dismiss', 'Chiudi', priority=True),
+        Binding('f1', 'app.help', 'Aiuto'), Binding('ctrl+k', 'app.commands', 'Comandi', priority=True),
         Binding('m', "open_link('manifesto')", show=False),
         Binding('g', "open_link('source')", show=False),
         Binding('u', "open_link('website')", show=False),
+        Binding('v', 'copy_version', 'Copia versione', show=False),
         Binding('t,f2', 'app.themes', 'Temi', show=False),
     ]
     DEFAULT_CSS = """
     AboutScreen { align: center middle; }
     AboutScreen > Vertical {
-        width: 94; max-width: 97%; height: 23; max-height: 96%;
+        width: 94; max-width: 94%; height: 23; max-height: 96%;
         border: round $accent; background: $surface; padding: 0 2;
     }
     AboutScreen VerticalScroll { height: 1fr; }
@@ -165,39 +171,50 @@ class AboutScreen(ModalScreen[None]):
     AboutScreen .about-line { text-align: center; }
     AboutScreen .about-muted { color: $text-muted; }
     AboutScreen .about-keys { color: $accent; text-align: center; }
-    AboutScreen #about-rule { height: 1; color: $accent; }
+    AboutScreen #about-rule { height: 1; margin: 0; color: $accent; }
     AboutScreen #about-close { text-align: center; height: auto; }
     """
-    LINKS = {
-        'manifesto': 'https://umbertogiacobbi.biz/vibeware/manifesto',
-        'source': 'https://github.com/umbertotechnopreneur/taskman/tree/main/cputaskman',
-        'website': 'https://umbertogiacobbi.biz',
-    }
+    LINKS = about.LINKS
 
     def compose(self) -> ComposeResult:
         with Vertical():
-            yield FramedHeading('Informazioni su CPU TaskMan')
+            yield FramedHeading('Informazioni')
             with VerticalScroll():
                 yield BrandMark('CPU TaskMan', product=True, centered=True)
-                yield Static(Text(f'CPU TaskMan {__version__}', style='bold'), classes='about-line')
-                yield Static('di Umberto Giacobbi', classes='about-line')
-                yield Static('Monitor dei processi e della CPU per Windows e Linux.', classes='about-line about-muted')
-                yield Static('Fa parte di VibeWare', classes='about-line')
-                yield Static('[M] Leggi il manifesto', classes='about-keys', markup=False)
-                yield Static('[G] Repository GitHub    [U] umbertogiacobbi.biz', classes='about-keys', markup=False)
-                yield Static('Python · Textual · psutil  │  MIT', classes='about-line about-muted')
-                yield Static('Interfaccia derivata da RAM TaskMan e da GPU Taskman di Scott Hanselman.',
-                             classes='about-line about-muted')
+                yield Static(Text(about.IDENTITY, style='bold'), id='version', classes='about-line')
+                yield Static('[V] Copia versione', classes='about-keys', markup=False)
+                yield Static(about.PURPOSE, classes='about-line')
+                yield Static(about.AUTHOR, classes='about-line', markup=False)
+                yield Static('[U] umbertogiacobbi.biz', classes='about-keys', markup=False)
+                yield Static('VibeWare    [M] Leggi il manifesto', classes='about-keys', markup=False)
+                yield Static('[G] Repository GitHub', classes='about-keys', markup=False)
+                yield Static(about.TECHNOLOGY, classes='about-line about-muted')
+                yield Static(about.CREDIT, classes='about-line about-muted')
             yield Rule(id='about-rule')
-            yield Static('Premi [ Escape ] per chiudere.', id='about-close', markup=False)
+            yield Static('[Esc] Chiudi', id='about-close', markup=False)
 
     def on_resize(self) -> None:
         if self.is_mounted:
-            self.query_one(BrandMark).render_brand(self.app.current_theme)
+            mark = self.query_one(BrandMark)
+            mark.display = self.size.width >= 78 and self.size.height >= 22
+            mark.render_brand(self.app.current_theme)
+
+    def action_copy_version(self) -> None:
+        # OSC 52 has no portable acknowledgment. Keep the version visible as a fallback.
+        try:
+            self.app.copy_to_clipboard(__version__)
+        except OSError:
+            self.notify(f'Copia manualmente la versione {__version__}', severity='warning')
+        else:
+            self.notify(about.IDENTITY)
 
     def action_open_link(self, name: str) -> None:
-        if not webbrowser.open(self.LINKS[name]):
-            self.notify(self.LINKS[name])
+        try:
+            if webbrowser.open(self.LINKS[name]):
+                return
+        except (OSError, webbrowser.Error):
+            pass
+        self.notify(self.LINKS[name], severity='warning')
 
 
 class DashboardScreen(Screen[None]):
@@ -206,9 +223,9 @@ class DashboardScreen(Screen[None]):
         bindings = super().active_bindings
         focused = self.focused
         if isinstance(focused, Input):
-            priorities = ('submit', 'back', 'about', 'themes')
+            priorities = ('submit', 'back', 'help', 'commands', 'themes')
         else:
-            priorities = ('select_cursor', 'help', 'pause', 'about', 'themes', 'search', 'sort', 'quit')
+            priorities = ('select_cursor', 'help', 'quit', 'commands', 'pause', 'about', 'themes', 'search', 'sort')
         labels = {
             'submit': 'Mostra risultati',
             'select_cursor': 'Apri dettagli',
@@ -221,8 +238,10 @@ class DashboardScreen(Screen[None]):
             bindings[key] = active._replace(binding=binding)
             by_action.setdefault(action, key)
         if isinstance(focused, Input):
-            by_action.update((action, key) for action, key in (('about', 'f1'), ('themes', 'f2'))
+            by_action.update((action, key) for action, key in (('help', 'f1'), ('themes', 'f2'))
                              if key in bindings)
+        if 'q' in bindings:
+            by_action['quit'] = 'q'
         if not self.app.rows:
             by_action.pop('select_cursor', None)
 
@@ -243,15 +262,18 @@ class DashboardScreen(Screen[None]):
 
 
 class CpuTaskManager(App[None]):
+    ENABLE_COMMAND_PALETTE = False
     TITLE = 'CPU taskman'
     CSS_PATH = 'app.tcss'
     BINDINGS = [
         Binding('s', 'sort', 'Ordina'), Binding('slash', 'search', 'Cerca'),
-        Binding('p', 'pause', 'Pausa'), Binding('space', 'pause', 'Pausa', show=False),
-        Binding('q', 'quit', 'Esci'),
-        Binding('escape', 'back', 'Torna alla tabella', show=False),
-        Binding('question_mark', 'help', 'Aiuto'), Binding('a,f1', 'about', 'Informazioni'),
-        Binding('t,f2', 'themes', 'Temi'),
+        Binding('p', 'pause', 'Pausa', key_display='P'), Binding('space', 'pause', 'Pausa', show=False),
+        Binding('q', 'quit', 'Esci', key_display='Q'),
+        Binding('escape', 'back', 'Annulla', show=False),
+        Binding('f1', 'help', 'Aiuto', key_display='F1'), Binding('question_mark', 'help', 'Aiuto', show=False),
+        Binding('a', 'about', 'Informazioni', key_display='A'),
+        Binding('ctrl+k', 'commands', 'Comandi', key_display='Ctrl+K', priority=True),
+        Binding('t', 'themes', 'Temi', key_display='T'), Binding('f2', 'themes', 'Temi', key_display='F2', show=False),
     ]
 
     def __init__(self, collector: Collector | None = None, interval: float = 1.0) -> None:
@@ -266,6 +288,10 @@ class CpuTaskManager(App[None]):
         self.generation = 0
         self.sampling = False
         self.table_headers: tuple[str, ...] = ()
+        self.search_origin: tuple[str, str | None, float] | None = None
+        self.compact_mode = False
+        self.mono_filter = Monochrome()
+        self.original_motion = self.animation_level
 
     def get_default_screen(self) -> DashboardScreen:
         return DashboardScreen(id='_default')
@@ -275,13 +301,14 @@ class CpuTaskManager(App[None]):
         yield Static('Primo campione…', id='system', markup=False)
         yield Sparkline([], id='history')
         yield Input(placeholder='Cerca un processo o PID', id='search')
+        yield Static('', id='matches', markup=False)
         yield DataTable(id='procs', cursor_type='row', zebra_stripes=True)
         yield Footer(compact=True, show_command_palette=False)
 
     def on_mount(self) -> None:
         self.default_theme = register_palettes(self)
         self.query_one(DataTable).focus()
-        self.refresh_layout()
+        self.apply_preferences()
         self.set_interval(self.interval, self.poll)
         self.poll()
 
@@ -290,15 +317,75 @@ class CpuTaskManager(App[None]):
             self.call_after_refresh(self.refresh_layout)
 
     def refresh_layout(self) -> None:
-        constrained = self.size.width < 96 or self.size.height < 30
+        constrained = self.size.width < 96 or self.size.height < 30 or self.compact_mode
         dashboard = self.screen_stack[0]
         dashboard.query_one('#brand', BrandMark).render_brand(self.current_theme)
         dashboard.set_class(constrained, 'constrained')
         self.render_rows()
         self.screen_stack[0].refresh_bindings()
 
+    def apply_preferences(self) -> None:
+        settings, invalid = preferences()
+        self.emoji = settings['emoji'] == 'on'
+        self.compact_mode = settings['density'] == 'compact'
+        self.monochrome = settings['color'] == 'off'
+        self.animation_level = 'none' if settings['motion'] == 'off' else self.original_motion
+        if invalid:
+            self.notify(invalid_preferences(invalid), severity='warning')
+        self.refresh_layout()
+        self.refresh(layout=True)
+
+    def get_line_filters(self):
+        filters = super().get_line_filters()
+        if getattr(self, 'monochrome', False) and not self.no_color:
+            return [*filters, self.mono_filter]
+        return filters
+
+    def action_preferences(self) -> None:
+        self.push_screen(Preferences(), lambda saved: self.apply_preferences() if saved else None)
+
+    def action_commands(self) -> None:
+        origin = self.screen
+        entries = []
+        if isinstance(origin, DashboardScreen):
+            entries.extend([
+                Command('/', 'Cerca processo o PID', self.action_search),
+                Command('S', 'Ordina processi', self.action_sort),
+                Command('P', 'Riprendi' if self.paused else 'Pausa', self.action_pause),
+            ])
+            if self.rows:
+                entries.append(Command('Invio', 'Apri dettagli', self.action_details))
+        elif isinstance(origin, ProcessDetail):
+            entries.append(Command('R', 'Aggiorna dettagli', origin.action_reload))
+        if not isinstance(origin, HelpScreen):
+            entries.append(Command('F1', 'Aiuto', self.action_help))
+        if not isinstance(origin, AboutScreen):
+            entries.append(Command('A', 'Informazioni', self.action_about))
+        if not isinstance(origin, ThemeScreen):
+            entries.append(Command('T', 'Temi', self.action_themes))
+        entries.append(Command('', 'Preferenze comuni delle CLI', self.action_preferences))
+
+        def chosen(command: Command | None) -> None:
+            if command is not None and self.screen is origin:
+                command.run()
+
+        self.push_screen(Commands(entries), chosen)
+
     def action_help(self) -> None:
-        self.push_screen(HelpScreen())
+        if isinstance(self.screen, ProcessDetail):
+            context = 'Tab   Cambia scheda o area\nR     Aggiorna i dettagli del processo'
+        elif isinstance(self.screen, AboutScreen):
+            context = ('V   Copia versione\nM   Manifesto\nG   Repository GitHub\n'
+                       'U   Sito di Umberto Giacobbi\nEsc / A / Invio   Chiudi')
+        elif isinstance(self.screen, ThemeScreen):
+            context = '← →   Anteprima\n↑ ↓   Ambito del tema\nInvio Conferma\nEsc   Ripristina il tema'
+        elif isinstance(self.focused, Input):
+            context = 'Cerca per nome o PID.\nInvio   Mostra i risultati\nEsc     Ripristina la ricerca'
+        else:
+            context = ('Invio   Dettagli del processo\n/       Cerca per nome o PID\n'
+                       'S       Ordina per CPU, RAM o nome\nP       Pausa o riprendi (anche Spazio)\n'
+                       'Q       Esci dal monitor')
+        self.push_screen(HelpScreen(context))
 
     def action_about(self) -> None:
         self.push_screen(AboutScreen())
@@ -308,7 +395,15 @@ class CpuTaskManager(App[None]):
 
     def action_back(self) -> None:
         if isinstance(self.focused, Input):
+            if self.search_origin is not None:
+                previous, selected, offset = self.search_origin
+                with self.focused.prevent(Input.Changed):
+                    self.focused.value = previous
+                self.render_rows(restore=selected)
+                self.call_after_refresh(self.query_one(DataTable).scroll_to, y=offset, animate=False)
             self.focus_rows()
+        elif self.query_one('#search', Input).value:
+            self.query_one('#search', Input).value = ''
 
     def poll(self) -> None:
         if self.sampling or self.paused:
@@ -353,15 +448,19 @@ class CpuTaskManager(App[None]):
             f'CPU {percent(sample.cpu)} · {cores} CPU logiche · '
             f'Misure CPU {readings}/{len(sample.processes)} · {sample.sample_ms:.0f} ms{paused}')
 
-    def render_rows(self) -> None:
+    def selected_identity(self) -> str | None:
         table = self.query_one(DataTable)
-        selected = None
         if table.row_count and table.is_valid_coordinate(table.cursor_coordinate):
-            selected = table.coordinate_to_cell_key(table.cursor_coordinate).row_key.value
+            return table.coordinate_to_cell_key(table.cursor_coordinate).row_key.value
+        return None
+
+    def render_rows(self, *, restore: str | None = None) -> None:
+        table = self.query_one(DataTable)
+        selected = restore or self.selected_identity()
         had_rows = bool(self.rows)
         self.rows.clear()
         columns = ('name', 'ram', 'cpu', 'pid') if self.order == 'ram' else ('name', 'cpu', 'ram', 'pid')
-        compact = self.size.width < 96
+        compact = self.size.width < 96 or self.compact_mode
         if not compact:
             columns += ('threads', 'time')
         labels = {'name': 'Processo', 'pid': 'PID', 'cpu': 'CPU %', 'ram': 'RAM RSS',
@@ -389,6 +488,16 @@ class CpuTaskManager(App[None]):
                 table.add_row(*(fields[column] for column in columns), key=key)
                 if key == selected:
                     table.move_cursor(row=index, animate=False)
+        status = self.query_one('#matches', Static)
+        status.display = self.last is not None and (not self.rows or bool(self.query_one('#search', Input).value))
+        if status.display:
+            if self.rows:
+                hint = 'Invio Mostra · Esc Annulla' if isinstance(self.focused, Input) else '/ Modifica · Esc Cancella'
+                status.update(f'{len(self.rows)}/{len(self.last.processes)} processi · {hint}')
+            elif self.last.processes:
+                status.update('Nessun risultato. Modifica la ricerca o premi Esc.')
+            else:
+                status.update('Nessun processo visibile. Controlla i permessi.')
         if bool(self.rows) != had_rows:
             self.screen_stack[0].refresh_bindings()
 
@@ -398,7 +507,9 @@ class CpuTaskManager(App[None]):
 
     @on(Input.Submitted, '#search')
     def focus_rows(self) -> None:
+        self.search_origin = None
         self.query_one(DataTable).focus()
+        self.render_rows()
 
     @on(DataTable.RowSelected)
     def open_process(self, event: DataTable.RowSelected) -> None:
@@ -411,8 +522,22 @@ class CpuTaskManager(App[None]):
         self.render_summary()
         self.render_rows()
 
+    @on(events.DescendantFocus, '#search')
+    def remember_search(self) -> None:
+        field = self.query_one('#search', Input)
+        self.search_origin = (field.value, self.selected_identity(), self.query_one(DataTable).scroll_y)
+
+    @on(events.DescendantBlur, '#search')
+    def end_search(self) -> None:
+        self.search_origin = None
+
     def action_search(self) -> None:
         self.query_one('#search', Input).focus()
+
+    def action_details(self) -> None:
+        selected = self.selected_identity()
+        if selected is not None and selected in self.rows:
+            self.push_screen(ProcessDetail(self.rows[selected]))
 
     def action_pause(self) -> None:
         self.paused = not self.paused
