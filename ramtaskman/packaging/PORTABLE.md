@@ -13,9 +13,9 @@ Windows Terminal or PowerShell in the extracted `ramtaskman` folder:
 .\ramtaskman.exe --language en --ram-price 320 --ram-currency EUR
 ```
 
-Built on Windows x64. Use Windows 10 or later. Public Windows builds are
-unsigned. Local packaging signs the executable and MSI when the VibeWare
-development signing kit is configured.
+Built on Windows x64. Use Windows 10 or later. The current release workflow
+requires a verified Certum signature on the Windows executable and installers.
+Local Windows packaging uses the registered VibeWare development signing kit.
 
 ## Windows MSI
 
@@ -32,9 +32,9 @@ msiexec /i .\ramtaskman-<version>-windows-x64.msi /qn /norestart
 
 Uninstall it from Installed apps or with `msiexec /x <msi-path> /qn /norestart`.
 Removal deletes the shortcut and the installer’s entry in the user `PATH`.
-Windows may warn about an unsigned package. An MSI with a higher three-part
-version upgrades an existing per-user installation. If you installed an older
-per-machine MSI from CI, uninstall that build before installing the per-user MSI.
+An MSI with a higher three-part version upgrades an existing per-user
+installation. If you installed an older per-machine MSI from CI, uninstall
+that build before installing the per-user MSI.
 
 ## Linux ZIP
 
@@ -72,9 +72,9 @@ months. Prices are not fetched automatically.
 `--verify-bundle` checks the bundled interface and offline replay using synthetic
 data; it does not read the computer's process list.
 
-CI builds the Windows MSI, both portable ZIPs and the Debian package on branch
-pushes and pull requests; they are retained as workflow artifacts. A matching
-version tag publishes verified assets. Local package builds are optional.
+The manual release workflow stages a Windows build for signing and builds the
+Linux packages. Publishing on a matching version tag requires a draft with
+the signed Windows packages.
 
 This release is experimental. Automated tests cover Linux and Windows. macOS is experimental,
 untested and unvalidated by this project and has no release package.

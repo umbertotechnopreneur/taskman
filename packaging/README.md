@@ -82,6 +82,59 @@ The default WiX UI extension path is
 Use `--wix-ui-extension` with an existing extension DLL path when it is installed
 elsewhere.
 
+### Sign and release Windows packages from a GitHub build
+
+The [manual release workflow](../.github/workflows/release.yml) builds an
+unsigned Windows payload for the selected commit and uploads it as
+`ramtaskman-windows-x64-candidate`. That artifact is an intermediate build
+output. The Windows packages on a GitHub release require a verified Certum
+signature and timestamp.
+
+Use an approved version tag that matches the source, run the workflow on that
+tag, and download the candidate artifact from that run. Check that the run's
+commit matches the checked-out tag before packaging. On the signing PC, connect
+SimplySign Desktop in the Windows account running the packagers and have the
+public DER `.cer` from Certum available. SignTool selects the same certificate
+in that account by its thumbprint. Set the GitHub repository variable
+`WINDOWS_RELEASE_CERTIFICATE_THUMBPRINT` to that public thumbprint, with 40
+hexadecimal characters. When the certificate is renewed, update the thumbprint
+for the next release.
+
+Run preparation on the existing tag with `gh workflow run release.yml --ref $tag`.
+Download the candidate with
+`gh run download $runId --name ramtaskman-windows-x64-candidate --dir build/windows-candidate`.
+
+With WiX 5 and the Windows SDK SignTool available, use the downloaded
+directory containing `ramtaskman.exe` and `_internal`:
+
+```powershell
+$payload = (Resolve-Path 'build/windows-candidate').Path
+$certificate = (Resolve-Path $certumPublicCer).Path
+Push-Location ramtaskman
+try {
+    .\.venv\Scripts\python.exe -B tools/build_release.py --msi `
+        --windows-payload $payload --release-certificate $certificate
+    if ($LASTEXITCODE -ne 0) { throw 'RAM TaskMan packaging failed.' }
+} finally {
+    Pop-Location
+}
+$version = '0.1.3'
+$zip = "ramtaskman/dist/release/ramtaskman-$version-windows-x64-portable.zip"
+.\ramtaskman\.venv\Scripts\python.exe -B tools/build_release.py --msi `
+    --ram-archive $zip --release-certificate $certificate
+if ($LASTEXITCODE -ne 0) { throw 'TaskMan packaging failed.' }
+```
+
+The second builder uses the signed executable from the portable ZIP, so the
+standalone MSI, TaskMan MSI and portable ZIP all ship the same signed binary.
+Create a GitHub release **draft** for that tag and attach the portable Windows
+ZIP and both MSIs. On the tagged ref, run the manual release workflow again
+with `publish_signed_release=true`. It verifies the draft's Windows signatures,
+checks the packages, adds the Linux assets and final checksums, and publishes
+the verified draft. The CLI command is
+`gh workflow run release.yml --ref $tag -f publish_signed_release=true`.
+The private signing key stays in SimplySign.
+
 ### Linux amd64 on a separate machine
 
 Build the Debian package directly on the owner's Linux machine with Python

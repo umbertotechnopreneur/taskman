@@ -2,6 +2,11 @@ name: Build native packages and releases
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_signed_release:
+        description: Publish the existing draft with signed Windows packages
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -15,22 +20,12 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   package:
-    name: Package (${{ matrix.platform }})
-    runs-on: ${{ matrix.os }}
+    name: Package RAM TaskMan (linux-x64)
+    runs-on: ubuntu-22.04
     timeout-minutes: 25
     defaults:
       run:
         working-directory: ramtaskman
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-22.04
-            platform: linux-x64
-            extra: --deb
-          - os: windows-latest
-            platform: windows-x64
-            extra: --msi
     env:
       UV_CACHE_DIR: ${{ github.workspace }}/ramtaskman/.uv-cache
     steps:
@@ -44,34 +39,17 @@ jobs:
         run: |
           uv run --locked python -c "import os, tomllib; from ramtaskman import __version__; v = tomllib.load(open('pyproject.toml', 'rb'))['project']['version']; assert os.environ['GITHUB_REF_NAME'] == 'v' + v and v == __version__"
       - run: uv sync --locked --group release
-      - name: Install WiX 5
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          dotnet tool install --tool-path "$env:RUNNER_TEMP/wix5" wix --version 5.0.2
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          "$env:RUNNER_TEMP/wix5" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Build and verify extracted native bundle
-        run: uv run --locked --group release python tools/build_release.py ${{ matrix.extra }}
+        run: uv run --locked --group release python tools/build_release.py --deb
       - name: Install and verify Debian package
-        if: runner.os == 'Linux'
         run: |
           sudo apt-get install -y ./dist/release/ramtaskman_*_amd64.deb
           uv run --locked python -c "from pathlib import Path; from tools.build_release import smoke; from ramtaskman import __version__; smoke(Path('/usr/bin/ramtaskman'), __version__)"
           dpkg-query -W ramtaskman
           sudo apt-get remove -y ramtaskman
-      - name: Verify per-user MSI installation, PATH and removal
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $version = uv run --locked python -c 'from ramtaskman import __version__; print(__version__)'
-          if ($LASTEXITCODE -ne 0) { throw 'Could not read the source version.' }
-          ./tools/verify_windows_msi.ps1 -Msi "dist/release/ramtaskman-$version-windows-x64.msi" -Version $version
       - name: Build source distributions
-        if: runner.os == 'Linux'
         run: uv build
       - name: Include source distributions and checksums
-        if: runner.os == 'Linux'
         shell: bash
         run: |
           cp dist/*.whl dist/*.tar.gz dist/release/
@@ -79,24 +57,15 @@ jobs:
           sha256sum *.whl *.tar.gz > source-sha256.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: ramtaskman-${{ matrix.platform }}
+          name: ramtaskman-linux-x64
           path: ramtaskman/dist/release/*
           if-no-files-found: error
           retention-days: 30
 
   suite:
-    name: Package TaskMan installer (${{ matrix.platform }})
-    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/codex/release-') || github.event_name == 'workflow_dispatch'
-    runs-on: ${{ matrix.os }}
+    name: Package TaskMan installer (linux-x64)
+    runs-on: ubuntu-22.04
     timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            platform: windows-x64
-          - os: ubuntu-22.04
-            platform: linux-x64
     env:
       UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache
     steps:
@@ -107,50 +76,7 @@ jobs:
       - run: uv sync --project ramtaskman --locked --group release
       - name: Check installer version matches RAM TaskMan
         run: uv run --project ramtaskman --locked python -B -c "import sys; sys.path.insert(0, 'tools'); from build_release import VERSION; from ramtaskman import __version__; assert VERSION == __version__"
-      - name: Build and verify TaskMan MSI
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
-          $wix = "$env:RUNNER_TEMP/wix5/wix.exe"
-          dotnet tool install --tool-path "$env:RUNNER_TEMP/wix5" wix --version 5.0.2
-          Push-Location ramtaskman
-          try { & $wix extension add WixToolset.UI.wixext/5.0.2 } finally { Pop-Location }
-          ramtaskman/.venv/Scripts/python.exe -B tools/build_release.py --msi --unsigned --wix $wix `
-            --ram-python ramtaskman/.venv/Scripts/python.exe
-          $msi = Get-ChildItem dist/release/taskman-*-windows-x64.msi | Select-Object -ExpandProperty FullName
-          if (!$msi) { throw 'Missing TaskMan MSI.' }
-          function Invoke-TaskManMsi([string] $action) {
-            $result = Start-Process msiexec.exe -ArgumentList @($action, ('"' + $msi + '"'), '/qn', '/norestart') -WindowStyle Hidden -Wait -PassThru
-            if ($result.ExitCode -ne 0) { throw "msiexec $action failed with exit code $($result.ExitCode)." }
-          }
-          $install = Join-Path $env:LOCALAPPDATA 'Programs/TaskMan'
-          $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'TaskMan'
-          $ramFolder = Join-Path $install 'ramtaskman'
-          $cpuFolder = Join-Path $install 'cputaskman'
-          [string] $originalPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-          Invoke-TaskManMsi '/i'
-          try {
-            $userPath = [Environment]::GetEnvironmentVariable('Path', 'User').Split(';').TrimEnd('\')
-            if ($userPath -notcontains $ramFolder) { throw 'RAM TaskMan is missing from the user PATH.' }
-            $expected = & './ramtaskman/.venv/Scripts/ramtaskman.exe' --version
-            $actual = & (Join-Path $ramFolder 'ramtaskman.exe') --version
-            if ($actual -ne $expected) { throw 'Installed RAM TaskMan version differs from source.' }
-            if (!(Test-Path -LiteralPath (Join-Path $menu 'RAM TaskMan.lnk'))) { throw 'Missing RAM TaskMan shortcut.' }
-            if (($userPath -contains $cpuFolder) -or (Test-Path -LiteralPath $cpuFolder) -or
-                (Test-Path -LiteralPath (Join-Path $menu 'CPU TaskMan.lnk'))) {
-              throw 'TaskMan MSI installed archived CPU TaskMan components.'
-            }
-          } finally {
-            Invoke-TaskManMsi '/x'
-          }
-          [string] $restoredPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-          if ($restoredPath.TrimEnd(';') -cne $originalPath.TrimEnd(';') -or (Test-Path $install) -or (Test-Path $menu)) {
-            throw 'TaskMan uninstall left files, shortcuts or PATH changes behind.'
-          }
       - name: Build and verify TaskMan Debian package
-        if: runner.os == 'Linux'
         shell: bash
         run: |
           ramtaskman/.venv/bin/python -B tools/build_release.py --deb \
@@ -171,30 +97,276 @@ jobs:
           test ! -L /usr/bin/rtm
       - uses: actions/upload-artifact@v4
         with:
-          name: taskman-suite-${{ matrix.platform }}
+          name: taskman-suite-linux-x64
           path: dist/release/*
           if-no-files-found: error
           retention-days: 30
 
-  publish:
-    name: Publish verified release
-    needs: [checks, package, suite]
-    if: startsWith(github.ref, 'refs/tags/v')
+  windows_candidate:
+    name: Stage Windows x64 bundle for signing
+    if: ${{ !inputs.publish_signed_release }}
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: ramtaskman
+        shell: pwsh
+    env:
+      UV_CACHE_DIR: ${{ github.workspace }}/ramtaskman/.uv-cache
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.13'
+      - name: Stage unsigned application files from source
+        run: |
+          uv run --locked --group release python tools/build_release.py --stage-windows "$env:RUNNER_TEMP/windows-candidate"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ramtaskman-windows-x64-candidate
+          path: ${{ runner.temp }}/windows-candidate/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
+  windows_draft:
+    name: Retrieve signed Windows packages from the draft
+    if: inputs.publish_signed_release
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Draft releases are only listed for callers with push access.
+    permissions:
+      contents: write
+    outputs:
+      release_id: ${{ steps.draft.outputs.release_id }}
+      version: ${{ steps.draft.outputs.version }}
+    steps:
+      - name: Download and hash the draft assets by asset ID
+        id: draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ ! "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo 'Run signed publication on a version tag v<major>.<minor>.<patch>.' >&2
+            exit 1
+          fi
+          version="${BASH_REMATCH[1]}"
+          release_id=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -er --arg tag "$GITHUB_REF_NAME" '
+              [ .[][] | select(.tag_name == $tag) ]
+              | if length == 1 and .[0].draft then .[0].id
+                else error("Expected one existing draft release for this tag") end')
+          assets=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases/$release_id/assets?per_page=100" | jq 'add')
+          mkdir signed-windows
+          cd signed-windows
+          for name in "ramtaskman-$version-windows-x64-portable.zip" \
+                      "ramtaskman-$version-windows-x64.msi" "taskman-$version-windows-x64.msi"; do
+            id=$(jq -er --arg name "$name" '.[] | select(.name == $name and .state == "uploaded") | .id' <<<"$assets")
+            digest=$(jq -er --arg name "$name" '.[] | select(.name == $name) | .digest' <<<"$assets")
+            [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/releases/assets/$id" -H 'Accept: application/octet-stream' >"$name"
+            printf '%s  %s\n' "${digest#sha256:}" "$name" | sha256sum --check --strict -
+            printf '%s  %s\n' "${digest#sha256:}" "$name" >"$name.sha256"
+          done
+          printf 'release_id=%s\nversion=%s\n' "$release_id" "$version" >>"$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-windows-draft
+          path: signed-windows/
+          if-no-files-found: error
+          retention-days: 3
+
+  windows_verify:
+    name: Verify signed Windows x64 packages
+    needs: windows_draft
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      UV_CACHE_DIR: ${{ github.workspace }}/ramtaskman/.uv-cache
+      RELEASE_VERSION: ${{ needs.windows_draft.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-windows-draft
+          path: ${{ runner.temp }}/signed-windows
+      - name: Verify Authenticode, timestamps and draft asset digests
+        env:
+          WINDOWS_RELEASE_CERTIFICATE_THUMBPRINT: ${{ vars.WINDOWS_RELEASE_CERTIFICATE_THUMBPRINT }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $pin = $env:WINDOWS_RELEASE_CERTIFICATE_THUMBPRINT
+          if ($pin -notmatch '^[0-9a-f]{40}$') { throw 'Configure WINDOWS_RELEASE_CERTIFICATE_THUMBPRINT first.' }
+          $assets = Join-Path $env:RUNNER_TEMP 'signed-windows'
+          $version = $env:RELEASE_VERSION
+          $zip = Join-Path $assets "ramtaskman-$version-windows-x64-portable.zip"
+          $ramMsi = Join-Path $assets "ramtaskman-$version-windows-x64.msi"
+          $suiteMsi = Join-Path $assets "taskman-$version-windows-x64.msi"
+          foreach ($path in $zip, $ramMsi, $suiteMsi) {
+            $expected = (Get-Content -LiteralPath "$path.sha256" -Raw).Split(' ')[0]
+            if ($expected -ne (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash) {
+              throw "Draft asset changed in transit: $path"
+            }
+          }
+          $extracted = Join-Path $env:RUNNER_TEMP 'checked-portable'
+          Expand-Archive -LiteralPath $zip -DestinationPath $extracted
+          $exe = Join-Path $extracted 'ramtaskman/ramtaskman.exe'
+          foreach ($path in $exe, $ramMsi, $suiteMsi) {
+            ./ramtaskman/tools/sign_windows_file.ps1 -Path $path -ExpectedThumbprint $pin -VerifyOnly
+          }
+          $exeHash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+          "VERIFIED_EXE_SHA256=$exeHash" >> $env:GITHUB_ENV
+      - name: Smoke test the signed portable bundle
+        working-directory: ramtaskman
+        run: |
+          uv run --locked --group release python -c "import os; from pathlib import Path; from tools.build_release import smoke; smoke(Path(os.environ['RUNNER_TEMP']) / 'checked-portable/ramtaskman/ramtaskman.exe', os.environ['RELEASE_VERSION'])"
+      - name: Verify standalone RAM TaskMan MSI installation, PATH and removal
+        run: |
+          ./ramtaskman/tools/verify_windows_msi.ps1 `
+            -Msi "$env:RUNNER_TEMP/signed-windows/ramtaskman-$env:RELEASE_VERSION-windows-x64.msi" `
+            -Version $env:RELEASE_VERSION -ExpectedExecutableSha256 $env:VERIFIED_EXE_SHA256
+      - name: Verify TaskMan MSI installation, PATH and removal
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $msi = Join-Path $env:RUNNER_TEMP "signed-windows/taskman-$env:RELEASE_VERSION-windows-x64.msi"
+          function Invoke-TaskManMsi([string] $action) {
+            $result = Start-Process msiexec.exe -ArgumentList @($action, ('"' + $msi + '"'), '/qn', '/norestart') -WindowStyle Hidden -Wait -PassThru
+            if ($result.ExitCode -ne 0) { throw "msiexec $action failed with exit code $($result.ExitCode)." }
+          }
+          $install = Join-Path $env:LOCALAPPDATA 'Programs/TaskMan'
+          $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'TaskMan'
+          $ramFolder = Join-Path $install 'ramtaskman'
+          $cpuFolder = Join-Path $install 'cputaskman'
+          [string] $originalPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          Invoke-TaskManMsi '/i'
+          try {
+            $userPath = [Environment]::GetEnvironmentVariable('Path', 'User').Split(';').TrimEnd('\')
+            if ($userPath -notcontains $ramFolder) { throw 'RAM TaskMan is missing from the user PATH.' }
+            $exe = Join-Path $ramFolder 'ramtaskman.exe'
+            if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ine $env:VERIFIED_EXE_SHA256) {
+              throw 'Installed executable does not match the verified portable executable.'
+            }
+            $actual = & $exe --version
+            if ($actual -ne $env:RELEASE_VERSION) { throw 'Installed RAM TaskMan version differs from source.' }
+            if (!(Test-Path -LiteralPath (Join-Path $menu 'RAM TaskMan.lnk'))) { throw 'Missing RAM TaskMan shortcut.' }
+            if (($userPath -contains $cpuFolder) -or (Test-Path -LiteralPath $cpuFolder) -or
+                (Test-Path -LiteralPath (Join-Path $menu 'CPU TaskMan.lnk'))) {
+              throw 'TaskMan MSI installed archived CPU TaskMan components.'
+            }
+          } finally {
+            Invoke-TaskManMsi '/x'
+          }
+          [string] $restoredPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if ($restoredPath.TrimEnd(';') -cne $originalPath.TrimEnd(';') -or (Test-Path $install) -or (Test-Path $menu)) {
+            throw 'TaskMan uninstall left files, shortcuts or PATH changes behind.'
+          }
+      - name: Record the verified final asset digests
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $assets = Join-Path $env:RUNNER_TEMP 'signed-windows'
+          $checksums = Join-Path $env:RUNNER_TEMP 'windows-checksums'
+          New-Item -ItemType Directory -Path $checksums | Out-Null
+          foreach ($name in "ramtaskman-$env:RELEASE_VERSION-windows-x64-portable.zip",
+                            "ramtaskman-$env:RELEASE_VERSION-windows-x64.msi",
+                            "taskman-$env:RELEASE_VERSION-windows-x64.msi") {
+            $path = Join-Path $assets $name
+            $digest = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+            $expected = (Get-Content -LiteralPath "$path.sha256" -Raw).Split(' ')[0]
+            if ($digest -cne $expected) { throw "Asset changed during verification: $name" }
+            Set-Content -LiteralPath (Join-Path $checksums "$name.sha256") -Value "$digest  $name" -Encoding ascii
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-windows-checksums
+          path: ${{ runner.temp }}/windows-checksums/
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    name: Publish the verified draft release
+    needs: [checks, package, suite, windows_draft, windows_verify]
+    if: inputs.publish_signed_release && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: '{ramtaskman,taskman-suite}-*'
+          pattern: '*-linux-x64'
           path: release-assets
           merge-multiple: true
-      - name: Publish release assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-windows-checksums
+          path: release-assets
+      - name: Publish only the verified assets
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.windows_draft.outputs.release_id }}
+          RELEASE_VERSION: ${{ needs.windows_draft.outputs.version }}
         run: |
+          endpoint="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
+          gh api "$endpoint" | jq -e --arg tag "$GITHUB_REF_NAME" '.draft and .tag_name == $tag' >/dev/null
+          signed=("ramtaskman-$RELEASE_VERSION-windows-x64-portable.zip"
+                  "ramtaskman-$RELEASE_VERSION-windows-x64.msi" "taskman-$RELEASE_VERSION-windows-x64.msi")
+          expected=$(
+            cd release-assets
+            {
+              sha256sum -- * || exit 1
+              for name in "${signed[@]}"; do
+                read -r digest _ <"$name.sha256" || exit 1
+                [[ "$digest" =~ ^[0-9a-f]{64}$ ]] || exit 1
+                printf '%s  %s\n' "$digest" "$name"
+              done
+            } | jq -Rn '[inputs | split("  ") | {key: .[1], value: ("sha256:" + .[0])}] | from_entries'
+          )
+          list_assets() {
+            gh api --paginate --slurp "$endpoint/assets?per_page=100" | jq 'add'
+          }
+          require_verified_digests() {
+            jq -e --argjson expected "$expected" '
+              all(.[]; .name as $name | .state == "uploaded"
+                  and $expected[$name] != null and .digest == $expected[$name])
+            ' >/dev/null
+          }
+          assets=$(list_assets)
+          require_verified_digests <<<"$assets"
+          for name in "${signed[@]}"; do
+            jq -e --arg name "$name" 'any(.[]; .name == $name)' <<<"$assets" >/dev/null
+          done
+          pending=()
+          for path in release-assets/*; do
+            if ! jq -e --arg name "${path##*/}" 'any(.[]; .name == $name)' <<<"$assets" >/dev/null; then
+              pending+=("$path")
+            fi
+          done
+          if ((${#pending[@]})); then
+            gh release upload "$GITHUB_REF_NAME" "${pending[@]}"
+          fi
+
+          assets=$(list_assets)
+          require_verified_digests <<<"$assets"
+          jq -e --argjson expected "$expected" 'map(.name) | sort == ($expected | keys)' <<<"$assets" >/dev/null
+          remote_commit=$(git ls-remote --exit-code origin "$GITHUB_REF" "$GITHUB_REF^{}" |
+            awk '$2 ~ /\^\{\}$/ { peeled = $1 } { if (!direct) direct = $1 } END { print peeled ? peeled : direct }')
+          [[ "$remote_commit" == "$(git rev-parse HEAD)" ]] || { echo 'Release tag moved during verification.' >&2; exit 1; }
+          gh api "$endpoint" | jq -e --arg tag "$GITHUB_REF_NAME" '.draft and .tag_name == $tag' >/dev/null
           title=$(sed -n '1s/^# //p' ramtaskman/packaging/RELEASE_NOTES.md)
-          gh release create "$GITHUB_REF_NAME" release-assets/* --verify-tag \
-            --title "$title" \
-            --notes-file ramtaskman/packaging/RELEASE_NOTES.md
+          gh api --method PATCH "$endpoint" --silent -F draft=false -f name="$title" \
+            -F body=@ramtaskman/packaging/RELEASE_NOTES.md
