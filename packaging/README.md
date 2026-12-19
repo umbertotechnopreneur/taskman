@@ -8,8 +8,8 @@ packages](../ramtaskman/packaging/PORTABLE.md) remain available.
 
 | Platform | Installer | Installed commands |
 | --- | --- | --- |
-| Windows x64 | `dist/release/taskman-0.1.3-windows-x64.msi` | `ramtaskman` |
-| Debian 12+ or Ubuntu 22.04+ amd64 | `dist/release/taskman_0.1.3_amd64.deb` | `ramtaskman`, `rtm` |
+| Windows x64 | `dist/release/taskman-0.1.4-windows-x64.msi` | `ramtaskman` |
+| Debian 12+ or Ubuntu 22.04+ amd64 | `dist/release/taskman_0.1.4_amd64.deb` | `ramtaskman`, `rtm` |
 
 Each installer includes Python and the app dependencies. A file with the same
 name and an added `.sha256` extension contains the installer checksum.
@@ -21,7 +21,7 @@ window shows the package name, version and installation scope. For silent
 installation, run the following command from a regular PowerShell session.
 
 ```powershell
-msiexec /i .\taskman-0.1.3-windows-x64.msi /qn /norestart
+msiexec /i .\taskman-0.1.4-windows-x64.msi /qn /norestart
 ```
 
 The package installs under `%LOCALAPPDATA%\Programs\TaskMan\ramtaskman`, adds
@@ -38,7 +38,7 @@ Install the package on Debian 12+ or Ubuntu 22.04+ amd64 with the following
 command.
 
 ```bash
-sudo apt install ./taskman_0.1.3_amd64.deb
+sudo apt install ./taskman_0.1.4_amd64.deb
 ramtaskman
 ```
 
@@ -118,12 +118,15 @@ try {
 } finally {
     Pop-Location
 }
-$version = '0.1.3'
+$version = '0.1.4'
 $zip = "ramtaskman/dist/release/ramtaskman-$version-windows-x64-portable.zip"
 .\ramtaskman\.venv\Scripts\python.exe -B tools/build_release.py --msi `
     --ram-archive $zip --release-certificate $certificate
 if ($LASTEXITCODE -ne 0) { throw 'TaskMan packaging failed.' }
 ```
+
+Pass `--wix-ui-extension` to either packager to use an existing extension DLL
+from a different checkout or installation.
 
 The second builder uses the signed executable from the portable ZIP, so the
 standalone MSI, TaskMan MSI and portable ZIP all ship the same signed binary.

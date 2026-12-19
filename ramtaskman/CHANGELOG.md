@@ -3,6 +3,16 @@
 > Development and verification: Linux and Windows. macOS is experimental,
 > untested and unvalidated by the project because we have no Mac available.
 
+## 0.1.4
+
+- Sign the Windows portable executable and both MSI installers with Certum.
+  GitHub Actions verifies the signature, timestamp, and matching executable
+  payload before publishing a release.
+- Add terminal themes, appearance shortcuts, and a file picker for opening and
+  saving region captures.
+- Separate dashboard table preparation, comparison state, memory measurement
+  scheduling, and shared memory bar rendering.
+
 ## 0.1.3
 
 - Open the interactive monitor in full diagnostics and show a guide to four

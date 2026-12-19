@@ -182,8 +182,10 @@ def build_packages(bundle: Path, work: Path, output: Path, version: str, system:
     if args.msi:
         assert sign_file is not None
         msi = output / f'ramtaskman-{version}-windows-x64.msi'
-        ui_extension = 'WixToolset.UI.wixext/5.0.2'
-        run(['wix', 'extension', 'add', ui_extension], cwd=ROOT)
+        ui_extension = args.wix_ui_extension
+        if ui_extension is None:
+            ui_extension = 'WixToolset.UI.wixext/5.0.2'
+            run(['wix', 'extension', 'add', ui_extension], cwd=ROOT)
         run(['wix', 'build', '-ext', ui_extension, '-arch', 'x64', '-d', f'Version={version}',
              '-d', f'BundleDir={bundle.resolve()}',
              '-d', f'IconFile={(ROOT / "assets/ramtaskman.ico").resolve()}',
@@ -239,6 +241,7 @@ def build_packages(bundle: Path, work: Path, output: Path, version: str, system:
 def build():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--msi', action='store_true', help='also build a Windows MSI with WiX 5')
+    parser.add_argument('--wix-ui-extension', type=Path, help='path to an already installed WiX UI extension DLL')
     parser.add_argument('--deb', action='store_true', help='also build Debian amd64 package on Linux')
     payload = parser.add_mutually_exclusive_group()
     payload.add_argument('--stage-windows', type=Path, help='only stage an unsigned Windows payload for CI')
@@ -251,6 +254,10 @@ def build():
         parser.error('--deb requires Linux')
     if sys.platform != 'win32' and (args.msi or args.stage_windows or args.windows_payload or args.release_certificate):
         parser.error('Windows packaging and signing options require Windows')
+    if args.wix_ui_extension is not None:
+        if not args.msi or not args.wix_ui_extension.is_file():
+            parser.error('--wix-ui-extension requires --msi and an existing DLL')
+        args.wix_ui_extension = args.wix_ui_extension.resolve()
     if args.stage_windows and (args.msi or args.release_certificate or args.stage_windows.exists()):
         parser.error('--stage-windows requires a new directory and produces only an unsigned payload')
     if args.windows_payload and not args.release_certificate:
