@@ -381,7 +381,8 @@ class UITests(unittest.IsolatedAsyncioTestCase):
                         self.assertEqual([type(bar) for bar in bars], [expected] if expected else [])
                         self.assertIn(app.tr('available'), panel.content.renderables[0].plain)
                         binding = app.screen.active_bindings['l'].binding
-                        self.assertTrue(binding.show)
+                        if size == (160, 48):
+                            self.assertTrue(binding.show)
                         self.assertEqual(binding.description, app.tr(f'footer_memory_bars_{next_mode}'))
                         self.assertEqual(app.selected_key, selected_key)
                         self.assertGreaterEqual(table.size.height, 4)

@@ -658,7 +658,7 @@ class RamTaskManager(App):
         name_width = max(8, min(30, self.size.width - metric_width - count_width - 9))
         columns = [('app', name, name_width), (primary, primary_label, metric_width),
                    ('pid', count_label, count_width)]
-        if self.ram_price and self.size.width >= 96:
+        if self.ram_price:
             columns.append(('ram_value', self.tr('ram_monthly' if self.ram_price.months else 'ram_value'), None))
         if not self.monitoring and self.size.width >= 96:
             columns.append(('user', self.tr('user'), None))

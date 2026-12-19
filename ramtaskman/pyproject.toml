@@ -1,6 +1,6 @@
 [project]
 name = "ramtaskman"
-version = "0.1.4"
+version = "0.1.5"
 description = "Cross-platform RAM task manager: application memory, PSS, USS and swap, with the gputaskman terminal UI"
 readme = "README.md"
 license = "MIT"
