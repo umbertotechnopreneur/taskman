@@ -286,7 +286,7 @@ jobs:
             $digest = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
             $expected = (Get-Content -LiteralPath "$path.sha256" -Raw).Split(' ')[0]
             if ($digest -cne $expected) { throw "Asset changed during verification: $name" }
-            Set-Content -LiteralPath (Join-Path $checksums "$name.sha256") -Value "$digest  $name" -Encoding ascii
+            [IO.File]::WriteAllText((Join-Path $checksums "$name.sha256"), "$digest  $name`n", [Text.Encoding]::ASCII)
           }
       - uses: actions/upload-artifact@v4
         with:
@@ -360,13 +360,13 @@ jobs:
             gh release upload "$GITHUB_REF_NAME" "${pending[@]}"
           fi
 
-          assets=$(list_assets)
-          require_verified_digests <<<"$assets"
-          jq -e --argjson expected "$expected" 'map(.name) | sort == ($expected | keys)' <<<"$assets" >/dev/null
           remote_commit=$(git ls-remote --exit-code origin "$GITHUB_REF" "$GITHUB_REF^{}" |
             awk '$2 ~ /\^\{\}$/ { peeled = $1 } { if (!direct) direct = $1 } END { print peeled ? peeled : direct }')
           [[ "$remote_commit" == "$(git rev-parse HEAD)" ]] || { echo 'Release tag moved during verification.' >&2; exit 1; }
           gh api "$endpoint" | jq -e --arg tag "$GITHUB_REF_NAME" '.draft and .tag_name == $tag' >/dev/null
+          assets=$(list_assets)
+          require_verified_digests <<<"$assets"
+          jq -e --argjson expected "$expected" 'map(.name) | sort == ($expected | keys)' <<<"$assets" >/dev/null
           title=$(sed -n '1s/^# //p' ramtaskman/packaging/RELEASE_NOTES.md)
           gh api --method PATCH "$endpoint" --silent -F draft=false -f name="$title" \
             -F body=@ramtaskman/packaging/RELEASE_NOTES.md
