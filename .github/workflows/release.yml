@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: artifact-producer-${{ github.workflow }}
   cancel-in-progress: false
 
 jobs:
@@ -198,3 +198,20 @@ jobs:
           gh release create "$GITHUB_REF_NAME" release-assets/* --verify-tag \
             --title "$title" \
             --notes-file ramtaskman/packaging/RELEASE_NOTES.md
+
+  retain-artifacts:
+    name: Retain latest successful build artifacts
+    needs: [checks, package, suite, publish]
+    if: always() && needs.checks.result == 'success' && needs.package.result == 'success' && needs.suite.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Remove older artifacts from this workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/retain_latest_artifacts.py
