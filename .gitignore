@@ -35,3 +35,6 @@ recordings/
 
 # Windows folder metadata
 desktop.ini
+
+# Workspace and generated artifacts
+/artifacts/
