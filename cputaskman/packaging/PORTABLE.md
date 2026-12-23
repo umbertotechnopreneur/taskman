@@ -10,11 +10,12 @@ From `cputaskman`, use Python 3.11 or later, uv, and WiX 5 on `PATH`:
 
 ```powershell
 $env:UV_CACHE_DIR = "$PWD\.uv-cache"
-uv run --locked --group release python tools/build_release.py --msi
+uv run --locked --group release python tools/build_release.py --msi --release-certificate $certumPublicCer
 ```
 
-Omit `--msi` to build the ZIP alone. The packaging command uses the registered
-VibeWare development signer for the executable and MSI when the kit is configured.
+Omit `--msi` to build the ZIP alone. The packaging command uses Umberto Giacobbi's
+official personal Certum certificate for the executable and MSI. Supply its public
+`.cer` via `--release-certificate` and connect SimplySign Desktop before packaging.
 The MSI installs for the current user in `%LOCALAPPDATA%\CPU taskman` with a Start
 menu shortcut and a user `PATH` entry. Launch `cputaskman` in a fresh terminal.
 Double-click the MSI to start installation. A progress window shows the installation status and confirms success.

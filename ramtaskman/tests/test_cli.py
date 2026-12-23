@@ -16,10 +16,20 @@ class CLITests(unittest.TestCase):
         with patch.object(sys, 'argv', ['ramtaskman']), patch.object(cli, 'Collector'), \
              patch('ramtaskman.app.welcome_marker', return_value=marker), \
              patch('ramtaskman.app.RamTaskManager') as app:
+            app.return_value.return_code = 0
+            app.return_value._exception = None
             self.assertEqual(cli.main(), 0)
             self.assertFalse(app.call_args.kwargs['slim'])
             self.assertEqual(app.call_args.kwargs['welcome_path'], marker)
             app.return_value.run.assert_called_once_with()
+
+    def test_interactive_failure_preserves_exit_code(self):
+        with patch.object(sys, 'argv', ['ramtaskman']), patch.object(cli, 'Collector'), \
+             patch('ramtaskman.app.welcome_marker'), \
+             patch('ramtaskman.app.RamTaskManager') as app:
+            app.return_value.return_code = 7
+            app.return_value._exception = None
+            self.assertEqual(cli.main(), 7)
 
     def test_one_shot_commands_skip_welcome(self):
         for option in ('--once', '--json'):

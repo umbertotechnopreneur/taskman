@@ -135,31 +135,37 @@ class CaptureSaveScreen(_LocalizedCaptureScreen):
     @work(thread=True, exclusive=True, group='capture-save')
     def write_file(self, request_id: int, path: str, overwrite: bool) -> None:
         worker = get_current_worker()
+        path_error = False
         try:
             save_capture(path, self.current, self.baseline, overwrite=overwrite)
         except FileExistsError:
             result = 'exists'
         except (CaptureFormatError, OSError, ValueError) as error:
             result = error_text(error)
+            path_error = isinstance(error, OSError)
         else:
             result = None
         if not worker.is_cancelled:
             try:
-                self.app.call_from_thread(self._complete, request_id, path, result)
+                self.app.call_from_thread(self._complete, request_id, path, result, path_error)
             except RuntimeError:
                 pass
 
-    def _complete(self, request_id: int, path: str, result: str | None) -> None:
+    def _complete(self, request_id: int, path: str, result: str | None, path_error: bool = False) -> None:
         if not self.is_mounted or request_id != self.request_id:
             return
         self.busy = False
         if result == 'exists':
             self.pending_path = path
             self.query_one('#capture-overwrite', Button).display = True
-            self.query_one('#capture-error', Static).update(self.tr('file_exists'))
+            self.query_one('#capture-error', Static).update(Text(f'{self.tr("file_exists")} {path}'))
+            self.query_one('#capture-cancel', Button).focus()
         elif result is not None:
             language = getattr(self.app, 'language', 'it')
-            self.query_one('#capture-error', Static).update(Text(localize(result, language), style='yellow'))
+            message = localize(result, language)
+            if path_error:
+                message += ' · ' + self.tr('picker_browse')
+            self.query_one('#capture-error', Static).update(Text(message, style='yellow'))
         else:
             self.dismiss(True)
 

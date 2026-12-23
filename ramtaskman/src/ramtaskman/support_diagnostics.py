@@ -8,6 +8,7 @@ import os
 import re
 import subprocess
 import zipfile
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from threading import Lock
@@ -18,6 +19,11 @@ SUPPORT = 'hello@umbertogiacobbi.biz'
 DAILY_LIMIT = 2 * 1024 * 1024
 HISTORY = timedelta(days=7)
 LOG_NAME = re.compile(r'VibeWare-[0-9]{8}\.log')
+EVENT_LINE = re.compile(
+    r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z '
+    r'(?:\[INF\] Memory (?:monitor started|sampling recovered)\.'
+    r'|\[WRN\] Memory sampling failed\. \([a-zA-Z_][a-zA-Z_0-9]{0,63}\))\n?'
+)
 LOCK = Lock()
 
 
@@ -55,14 +61,34 @@ def record(event: str, error_type: str | None = None) -> None:
         pass
 
 
-def create_archive() -> Path:
-    """Create a local ZIP containing timestamp-filtered diagnostics only."""
+@dataclass(frozen=True)
+class Preview:
+    """The exact, bounded snapshot offered for export. No file is created yet."""
+    now: datetime
+    entries: tuple[tuple[str, str], ...]
+    count: int
+
+    def sample(self) -> str:
+        """Show up to three recent lines from the exact export snapshot."""
+        recent: list[str] = []
+        for _, content in sorted(self.entries, reverse=True):
+            remaining = 3 - len(recent)
+            tail = content.rstrip('\n').rsplit('\n', remaining)[-remaining:]
+            recent.extend(reversed(tail))
+            if len(recent) == 3:
+                break
+        return '\n'.join(reversed(recent))
+
+
+def preview() -> Preview:
+    """Only include the event formats emitted by the memory monitor."""
     now = datetime.now(UTC)
     since = now - HISTORY
     directory = _app_directory()
     cutoff = since.strftime('%Y%m%d')
     today = now.strftime('%Y%m%d')
-    entries = {}
+    entries = []
+    count = 0
     with LOCK:
         for path in _log_files(directory / 'logs'):
             if not cutoff <= path.name[9:17] <= today or path.stat().st_size > DAILY_LIMIT + 4096:
@@ -70,26 +96,35 @@ def create_archive() -> Path:
             recent = []
             with path.open(encoding='utf-8', errors='replace') as file:
                 for line in file:
+                    if not EVENT_LINE.fullmatch(line):
+                        continue
                     try:
                         timestamp = datetime.fromisoformat(line[:24])
                     except ValueError:
                         continue
                     if timestamp.tzinfo is not None and since <= timestamp <= now:
                         recent.append(line)
+                        count += 1
             if recent:
-                entries[f'logs/{path.name}'] = ''.join(recent)
-    if not entries:
-        raise FileNotFoundError('No diagnostics from the past seven days.')
-    output = directory / 'diagnostics'
+                entries.append((f'logs/{path.name}', ''.join(recent)))
+    return Preview(now, tuple(entries), count)
+
+
+def create_archive(snapshot: Preview) -> Path:
+    """Write only the reviewed snapshot, even if sampling continued meanwhile."""
+    if not snapshot.entries:
+        raise ValueError('No diagnostics to export.')
+    now = snapshot.now
+    output = _app_directory() / 'diagnostics'
     output.mkdir(parents=True, exist_ok=True)
     stamp = now.strftime('%Y%m%dT%H%M%S%f')[:-3] + 'Z'
     archive = output / f'VibeWare-{APP_ID}-diagnostics-{stamp}.zip'
     with zipfile.ZipFile(archive, 'x', compression=zipfile.ZIP_DEFLATED) as bundle:
-        for name, content in entries.items():
+        for name, content in snapshot.entries:
             bundle.writestr(name, content)
         bundle.writestr('manifest.json', json.dumps({
             'format': 'vibeware-diagnostics-v1', 'app': APP_ID,
-            'fromUtc': since.isoformat(), 'createdUtc': now.isoformat(),
+            'fromUtc': (now - HISTORY).isoformat(), 'createdUtc': now.isoformat(),
         }))
     return archive
 

@@ -2,13 +2,45 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from textual.widgets import DataTable, Select, Static
+from textual.widgets import DataTable, Input, Select, Static
 
 from ramtaskman.app import HelpScreen, RamTaskManager, WelcomeScreen
 from test_memory import fixture
 
 
 class UITests(unittest.IsolatedAsyncioTestCase):
+    async def test_cancel_search_restores_query_and_row_for_keyboard_and_mouse(self):
+        app = RamTaskManager(live=False)
+        async with app.run_test(size=(80, 24)) as pilot:
+            app.apply(fixture())
+            await pilot.pause()
+            field = app.query_one('#search', Input)
+            await pilot.press('slash', 'b', 'enter')
+            await pilot.pause()
+            selected = app.selected_key
+            for key in ('tab', 'click', 'slash'):
+                with self.subTest(key=key):
+                    if key == 'click':
+                        await pilot.click('#search')
+                    elif key == 'tab':
+                        for _ in range(len(app.screen.focus_chain)):
+                            await pilot.press('tab')
+                            if app.focused is field:
+                                break
+                    else:
+                        await pilot.press(key)
+                    await pilot.pause()
+                    self.assertIs(app.focused, field)
+                    field.value = 'absent'
+                    await pilot.pause()
+                    self.assertIsNone(app.selected_key)
+                    await pilot.press('escape')
+                    await pilot.pause()
+                    self.assertEqual(app.focused.id, 'procs')
+                    self.assertTrue(app.filters_open)
+                    self.assertEqual(app.row_filter.query, 'b')
+                    self.assertEqual(app.selected_key, selected)
+
     async def test_welcome_fits_both_sizes_and_only_appears_until_dismissed(self):
         for size, language, close_key in (((80, 24), 'it', 'escape'), ((160, 48), 'en', 'enter')):
             with self.subTest(size=size), TemporaryDirectory() as directory:
@@ -166,7 +198,7 @@ class UITests(unittest.IsolatedAsyncioTestCase):
                     self.assertIsNone(app.histories['RAM'][-1])
                     self.assertEqual(str(inspector.border_title), app.tr('inspector'))
                     self.assertEqual(scope.content, app.tr('applications'))
-                    error = app.tr('sample_error', reason='procfs unavailable')
+                    error = app.tr('sample_error', reason='procfs unavailable') + ' ' + app.tr('sample_retry')
                     self.assertEqual(inspector.content.plain, error)
                     self.assertEqual(filter_status.content.plain, error)
 
@@ -273,6 +305,12 @@ class UITests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(len(next(iter(app.rows.values())).processes), 2)
             await pilot.press('escape')
             await pilot.pause()
+            self.assertEqual(app.row_filter.query, 'browser-worker')
+            self.assertEqual(app.query_one('#search', Input).value, 'browser-worker')
+            self.assertTrue(app.query_one('#filters').display)
+            self.assertEqual(app.query_one('#procs', DataTable).row_count, 1)
+            await pilot.press('escape')
+            await pilot.pause()
             self.assertFalse(app.row_filter.active)
             self.assertFalse(app.query_one('#filters').display)
             self.assertEqual(app.query_one('#procs', DataTable).row_count, 3)
@@ -303,6 +341,12 @@ class UITests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(app.is_running)
             self.assertFalse(app.paused)
             self.assertFalse(app.process_view)
+            await pilot.press('escape')
+            await pilot.pause()
+            self.assertEqual(app.row_filter.query, '')
+            self.assertEqual(app.row_filter.owner, 'uid:1000')
+            self.assertEqual(app.row_filter.memory, 'swap')
+            self.assertEqual(app.query_one('#procs', DataTable).row_count, 0)
             await pilot.press('escape')
             await pilot.pause()
             self.assertEqual(app.query_one('#procs', DataTable).row_count, 1)

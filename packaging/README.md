@@ -29,8 +29,8 @@ The package installs under `%LOCALAPPDATA%\Programs\TaskMan\ramtaskman`, adds
 Start menu folder. Open a new terminal after installation to use the command.
 Remove TaskMan through Windows Installed apps.
 
-Local Windows packages use the registered VibeWare development certificate for
-`CN=Umberto Giacobbi` to sign the executable and the MSI.
+Local Windows packages sign the executable and MSI with Umberto Giacobbi's official
+personal Certum certificate. A missing certificate or signing key stops packaging.
 
 ## Debian installation
 
@@ -67,14 +67,14 @@ owner's explicit authorization for the proposed installation on that machine.
 ### Windows x64
 
 Use an existing Python 3.11+ environment containing RAM TaskMan and its locked
-release dependencies, WiX 5 with its UI extension, and the registered VibeWare
-development signing kit. The following command uses the repository's tool
+release dependencies, WiX 5 with its UI extension, the official personal Certum
+public `.cer`, and SimplySign Desktop. The following command uses the repository's tool
 locations.
 
 ```powershell
 .\ramtaskman\.venv\Scripts\python.exe -B tools/build_release.py --msi `
   --ram-python ramtaskman\.venv\Scripts\python.exe `
-  --wix .uv-cache\wix5\wix.exe
+  --wix .uv-cache\wix5\wix.exe --release-certificate $certumPublicCer
 ```
 
 The default WiX UI extension path is

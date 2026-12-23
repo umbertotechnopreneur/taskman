@@ -23,7 +23,7 @@ Cấu trúc giao diện của gputaskman, được điều chỉnh cho bộ nh�
 
 **Ứng dụng:** trên Linux, cgroup systemd rõ ràng xác định phiên bản ứng dụng, kể cả các tiến trình phụ dùng tệp thực thi khác nhau. Người dùng và phiên bản khác nhau được tách riêng. Khi thiếu danh tính này, kể cả trên Windows/macOS, dùng người dùng + tệp thực thi, hoặc người dùng + tên như phương pháp phỏng đoán nếu không đọc được đường dẫn. Bảng kiểm tra nêu phương pháp.
 
-**Tìm kiếm và bộ lọc:** **/** tìm tên, tệp thực thi hoặc PID chính xác; **f** chọn người dùng và trạng thái bộ nhớ (**dữ liệu một phần** và **có swap** trên Linux). Các bộ lọc kết hợp với nhau. Ứng dụng khớp khi một tiến trình khớp tìm kiếm hoặc trạng thái, nhưng tổng vẫn giữ mọi thành viên. Bộ lọc được giữ khi vào chế độ tiến trình. Chúng áp dụng trước giới hạn Top 30; biểu đồ và bảng điều khiển mô tả toàn hệ thống. **Enter** từ ô tìm kiếm quay về bảng. **Esc** trong điều khiển hoặc **Reset** xóa bộ lọc; **Esc** trong bảng tiến trình quay lại ứng dụng và giữ bộ lọc. Dữ liệu một phần chỉ xét bộ đếm được hệ thống hỗ trợ; swap chưa biết không đồng nghĩa đang dùng swap.
+**Tìm kiếm và bộ lọc:** **/** tìm tên, tệp thực thi hoặc PID chính xác; **f** chọn người dùng và trạng thái bộ nhớ (**dữ liệu một phần** và **có swap** trên Linux). Các bộ lọc kết hợp với nhau. Ứng dụng khớp khi một tiến trình khớp tìm kiếm hoặc trạng thái, nhưng tổng vẫn giữ mọi thành viên. Bộ lọc được giữ khi vào chế độ tiến trình. Chúng áp dụng trước giới hạn Top 30; biểu đồ và bảng điều khiển mô tả toàn hệ thống. **Enter** từ ô tìm kiếm quay về bảng. **Esc** trong ô tìm kiếm khôi phục truy vấn và lựa chọn trước đó. **Reset** xóa bộ lọc. **Esc** trong bảng tiến trình quay lại ứng dụng và giữ bộ lọc. Dữ liệu một phần chỉ xét bộ đếm được hệ thống hỗ trợ; swap chưa biết không đồng nghĩa đang dùng swap.
 
 **d** mở chi tiết RAM của nhóm hoặc tiến trình: PSS ẩn danh/tệp/shmem, riêng và chia sẻ clean/dirty, trang ẩn danh, LazyFree và THP. Đây là các trường Linux; hệ thống khác là n/a. Các dòng là góc nhìn chồng lấp, không được cộng tất cả. Mẫu được cố định lúc mở; đóng và mở lại để cập nhật. **Esc** hoặc **d** đóng chi tiết.
 
@@ -46,6 +46,10 @@ Chế độ gọn ban đầu sắp xếp theo PSS trên Linux và theo USS trên
 Trong phần chẩn đoán đầy đủ, nhấn **l** để chuyển giữa thanh RAM hệ thống, phân bổ USS theo ứng dụng và chế độ chỉ hiện số liệu.
 
 **/** tìm kiếm · **f** bộ lọc · **d** chi tiết · **r** vùng nhớ · **p** tạm dừng · **?** trợ giúp · **q** thoát
-**A** / **F1** Thông tin · **T** / **F2** Giao diện
+**A** Thông tin · **T** / **F2** Giao diện · **F1** Trợ giúp · **Ctrl+K** Lệnh
+
+**Thông tin** · **V** Sao chép phiên bản · **U** umbertogiacobbi.biz · **M** VibeWare · **G** GitHub
+
+**Windows** · **L** Xem trước chẩn đoán → **S** Lưu ZIP → **E** Mở thư nháp
 
 Biểu đồ hiển thị 60 mẫu gần nhất, phần trăm trên thang 0–100. Khoảng trắng nghĩa là thiếu dữ liệu. Khoảng lấy mẫu là thời gian nghỉ sau phép đo; chu kỳ thực còn gồm thời gian quét.

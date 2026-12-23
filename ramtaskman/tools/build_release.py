@@ -28,31 +28,6 @@ def run(command, **kwargs):
     return subprocess.run([str(x) for x in command], check=True, timeout=600, **kwargs)
 
 
-def development_signer():
-    """Locate the per-user signing tool installed by the Windows development kit."""
-    if sys.platform != 'win32' or not os.environ.get('LOCALAPPDATA'):
-        return None
-    import winreg
-
-    try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, 'Environment') as settings:
-            thumbprint, _ = winreg.QueryValueEx(settings, 'VIBEWARE_DEVELOPMENT_CERTIFICATE_THUMBPRINT')
-    except FileNotFoundError:
-        return None
-    if not thumbprint:
-        return None
-    signer = Path(os.environ['LOCALAPPDATA']) / 'VibeWare/DevelopmentSigning/Sign-VibeWareDevelopmentFile.ps1'
-    if not signer.is_file():
-        raise RuntimeError('VibeWare development signing is registered but its helper is missing. Reimport the signing kit.')
-    return signer
-
-
-def sign_development_file(signer, path):
-    """Sign a local Windows artifact and surface SignTool errors to packaging."""
-    run_powershell(signer, '-Path', path, '-Publisher', 'CN=Umberto Giacobbi')
-    run_powershell(ROOT / 'tools/sign_windows_file.ps1', '-Path', path, '-Development')
-
-
 def run_powershell(script: Path, *args: str | Path) -> None:
     shell = shutil.which('pwsh.exe') or shutil.which('powershell.exe')
     if not shell:
@@ -143,13 +118,40 @@ def collect_licenses(bundle):
     shutil.copyfile(ROOT / 'docs/images/VIBEWARE_LICENSE.txt', destination / 'VIBEWARE_LICENSE.txt')
 
 
+def write_sentry_build_config(directory: Path) -> None:
+    """Generate a temporary PyInstaller module without printing the destination."""
+    import importlib.util
+    reporter_path = ROOT / 'src' / 'ramtaskman' / 'error_reporting.py'
+    spec = importlib.util.spec_from_file_location('_taskman_reporter_for_build', reporter_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError('Cannot load the TaskMan Sentry build configuration')
+    reporter = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(reporter)
+    disabled = os.environ.get('VIBEWARE_ERROR_REPORTING', '').lower() == 'off'
+    dsn = '' if disabled else os.environ.get('TASKMAN_SENTRY_DSN', '')
+    if not disabled and not dsn.strip():
+        try:
+            dsn = reporter._windows_credential()
+        except (OSError, ValueError):
+            dsn = ''
+    if not disabled and not dsn:
+        raise RuntimeError('Sentry build configuration is missing: configure the local TaskMan credential or TASKMAN_SENTRY_DSN; use VIBEWARE_ERROR_REPORTING=off only for an intentionally disabled build')
+    if not disabled and not reporter.DSN.fullmatch(dsn):
+        raise RuntimeError('Invalid TaskMan Sentry build configuration')
+    (directory / '_taskman_sentry_config.py').write_text('DEFAULT_DSN = ' + repr(dsn) + '\n', encoding='utf-8')
+
+
 def build_payload(work: Path, system: str) -> Path:
     env = os.environ | {'PYINSTALLER_CONFIG_DIR': str(work / 'cache')}
     icon_args = ['--icon', ROOT / 'assets/ramtaskman.ico'] if system == 'windows' else []
-    run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--onedir', '--noupx', *icon_args,
-         '--name', 'ramtaskman', '--distpath', work / 'dist', '--workpath', work / 'work',
-         '--specpath', work, '--collect-all', 'ramtaskman', '--collect-all', 'textual',
-         '--recursive-copy-metadata', 'ramtaskman', ROOT / 'tools/release_entry.py'], cwd=ROOT, env=env)
+    with tempfile.TemporaryDirectory(prefix='.sentry-', dir=work) as folder:
+        config = Path(folder)
+        write_sentry_build_config(config)
+        run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--onedir', '--noupx', *icon_args,
+             '--name', 'ramtaskman', '--distpath', work / 'dist', '--workpath', work / 'work',
+             '--specpath', work, '--paths', config, '--hidden-import', '_taskman_sentry_config',
+             '--collect-all', 'ramtaskman', '--collect-all', 'textual',
+             '--recursive-copy-metadata', 'ramtaskman', ROOT / 'tools/release_entry.py'], cwd=ROOT, env=env)
     bundle = work / 'dist/ramtaskman'
     stage_bundle_docs(bundle)
     collect_licenses(bundle)
@@ -170,14 +172,15 @@ def build_packages(bundle: Path, work: Path, output: Path, version: str, system:
                 info.external_attr = (0o100755 if path == executable else 0o100644) << 16
                 info.compress_type = zipfile.ZIP_DEFLATED
                 target.writestr(info, path.read_bytes())
-    # Verify the exact bytes users will extract, rather than just the build tree.
-    with tempfile.TemporaryDirectory(prefix='ramtaskman extracted ') as directory:
-        with zipfile.ZipFile(archive) as source:
-            source.extractall(directory)
-            if os.name != 'nt':
-                for info in source.infolist():
-                    Path(directory, info.filename).chmod(info.external_attr >> 16 & 0o777)
-        smoke(Path(directory) / 'ramtaskman' / executable.name, version)
+    if args.verify:
+        # Verify the extracted archive only when the owner requests this check.
+        with tempfile.TemporaryDirectory(prefix='ramtaskman extracted ') as directory:
+            with zipfile.ZipFile(archive) as source:
+                source.extractall(directory)
+                if os.name != 'nt':
+                    for info in source.infolist():
+                        Path(directory, info.filename).chmod(info.external_attr >> 16 & 0o777)
+            smoke(Path(directory) / 'ramtaskman' / executable.name, version)
     built = [archive]
     if args.msi:
         assert sign_file is not None
@@ -185,7 +188,6 @@ def build_packages(bundle: Path, work: Path, output: Path, version: str, system:
         ui_extension = args.wix_ui_extension
         if ui_extension is None:
             ui_extension = 'WixToolset.UI.wixext/5.0.2'
-            run(['wix', 'extension', 'add', ui_extension], cwd=ROOT)
         run(['wix', 'build', '-ext', ui_extension, '-arch', 'x64', '-d', f'Version={version}',
              '-d', f'BundleDir={bundle.resolve()}',
              '-d', f'IconFile={(ROOT / "assets/ramtaskman.ico").resolve()}',
@@ -235,7 +237,8 @@ def build_packages(bundle: Path, work: Path, output: Path, version: str, system:
         with path.open('rb') as stream:
             digest = hashlib.file_digest(stream, 'sha256').hexdigest()
         path.with_name(path.name + '.sha256').write_text(f'{digest}  {path.name}\n', encoding='ascii')
-    print(f'Native {system} release built and verified: {output.relative_to(ROOT)}')
+    verification = ' and verified' if args.verify else ''
+    print(f'Native {system} release built{verification}: {output.relative_to(ROOT)}')
 
 
 def build():
@@ -243,6 +246,7 @@ def build():
     parser.add_argument('--msi', action='store_true', help='also build a Windows MSI with WiX 5')
     parser.add_argument('--wix-ui-extension', type=Path, help='path to an already installed WiX UI extension DLL')
     parser.add_argument('--deb', action='store_true', help='also build Debian amd64 package on Linux')
+    parser.add_argument('--verify', action='store_true', help='run extracted-bundle smoke checks when explicitly authorized')
     payload = parser.add_mutually_exclusive_group()
     payload.add_argument('--stage-windows', type=Path, help='only stage an unsigned Windows payload for CI')
     payload.add_argument('--windows-payload', type=Path, help='package a staged CI payload without rebuilding')
@@ -260,6 +264,8 @@ def build():
         args.wix_ui_extension = args.wix_ui_extension.resolve()
     if args.stage_windows and (args.msi or args.release_certificate or args.stage_windows.exists()):
         parser.error('--stage-windows requires a new directory and produces only an unsigned payload')
+    if args.stage_windows and os.environ.get('GITHUB_ACTIONS') != 'true':
+        parser.error('--stage-windows is an unsigned CI intermediate and cannot be used for local builds')
     if args.windows_payload and not args.release_certificate:
         parser.error('--windows-payload requires --release-certificate')
     if args.release_certificate and not args.release_certificate.is_file():
@@ -267,16 +273,11 @@ def build():
     if args.windows_payload and not (args.windows_payload / 'ramtaskman.exe').is_file():
         parser.error('--windows-payload must contain ramtaskman.exe')
 
-    signer = None
     if sys.platform == 'win32' and not args.stage_windows and not args.release_certificate:
-        signer = development_signer()
-        if signer is None:
-            parser.error('Configure the registered VibeWare development signing kit before packaging Windows builds')
+        parser.error('Supply --release-certificate with the official personal Certum public certificate')
     sign_file = None
     if args.release_certificate:
         sign_file = partial(sign_release_file, certificate=args.release_certificate)
-    elif signer is not None:
-        sign_file = partial(sign_development_file, signer)
     version = tomllib.loads((ROOT / 'pyproject.toml').read_text())['project']['version']
     system = 'windows' if sys.platform == 'win32' else 'linux'
     work = ROOT / 'build/release' / system

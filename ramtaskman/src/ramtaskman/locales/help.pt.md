@@ -23,7 +23,7 @@ A estrutura visual do gputaskman, adaptada à memória no Linux, Windows e macOS
 
 **Aplicativo:** no Linux um cgroup systemd explícito identifica a instância do app, incluindo auxiliares com executáveis diferentes. Usuários e instâncias distintos permanecem separados. Sem essa identidade, inclusive no Windows/macOS, o agrupamento usa usuário + executável ou, se o caminho não é legível, usuário + nome como heurística. O inspetor mostra o método.
 
-**Busca e filtros:** **/** busca nome, executável ou PID exato; **f** seleciona usuário e estado de memória (**dados parciais** e, no Linux, **com swap**). Filtros se combinam. Um app corresponde se um processo satisfaz a busca ou estado, mas seu total mantém todos os membros. Os filtros permanecem na vista de processos. Aplicam-se antes do Top 30; gráficos e painel descrevem todo o sistema. **Enter** na busca retorna à tabela. **Esc** nos controles ou **Reset** limpa filtros; **Esc** na tabela de processos volta aos apps mantendo-os. Dados parciais considera apenas contadores suportados; swap desconhecida não significa swap usada.
+**Busca e filtros:** **/** busca nome, executável ou PID exato; **f** seleciona usuário e estado de memória (**dados parciais** e, no Linux, **com swap**). Filtros se combinam. Um app corresponde se um processo satisfaz a busca ou estado, mas seu total mantém todos os membros. Os filtros permanecem na vista de processos. Aplicam-se antes do Top 30; gráficos e painel descrevem todo o sistema. **Enter** na busca retorna à tabela. **Esc** na busca restaura a busca e a seleção anteriores. **Reset** limpa os filtros. **Esc** na tabela de processos volta aos apps mantendo-os. Dados parciais considera apenas contadores suportados; swap desconhecida não significa swap usada.
 
 **d** abre detalhes RAM do grupo ou processo: PSS anônima/arquivo/shmem, privada e compartilhada clean/dirty, páginas anônimas, LazyFree e THP. São campos Linux: em outros sistemas n/a. As linhas são vistas sobrepostas e não devem ser todas somadas. A amostra é fixada ao abrir; feche e reabra para atualizar. **Esc** ou **d** fecha os detalhes.
 
@@ -46,6 +46,10 @@ A vista compacta começa ordenada por PSS no Linux e por USS no Windows. O rodap
 No diagnóstico completo, prima **l** para alternar entre a barra de RAM do sistema, a distribuição de USS por aplicação e a vista só com números.
 
 **/** busca · **f** filtros · **d** detalhes · **r** regiões · **p** pausa · **?** ajuda · **q** sair
-**A** / **F1** Informações · **T** / **F2** Temas
+**A** Informações · **T** / **F2** Temas · **F1** Ajuda · **Ctrl+K** Comandos
+
+**Informações** · **V** Copiar versão · **U** umbertogiacobbi.biz · **M** VibeWare · **G** GitHub
+
+**Windows** · **L** Pré-visualizar diagnóstico → **S** Guardar ZIP → **E** Abrir rascunho de e-mail
 
 Gráficos: últimas 60 amostras, percentuais na escala 0–100. Espaço vazio indica dado ausente. O intervalo é uma pausa após a medição; o tempo real inclui a varredura.

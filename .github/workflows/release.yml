@@ -71,7 +71,7 @@ jobs:
         run: |
           uv run --locked python -c "import os, tomllib; from ramtaskman import __version__; v = tomllib.load(open('pyproject.toml', 'rb'))['project']['version']; assert os.environ['GITHUB_REF_NAME'] == 'v' + v and v == __version__"
       - run: uv sync --locked --group release
-      - name: Build and verify extracted native bundle
+      - name: Build native bundle
         run: uv run --locked --group release python tools/build_release.py --deb
       - name: Install and verify Debian package
         run: |

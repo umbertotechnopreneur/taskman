@@ -64,6 +64,8 @@ def build() -> None:
         parser.error('Windows release signing options require --msi')
     if args.release_certificate and not args.release_certificate.is_file():
         parser.error('--release-certificate must point to the Certum public .cer file')
+    if args.msi and not args.release_certificate:
+        parser.error('--msi requires the official personal Certum public certificate via --release-certificate')
     if args.ram_archive and (not args.release_certificate or not args.ram_archive.is_file()):
         parser.error('--ram-archive requires an existing portable ZIP and --release-certificate')
     if args.msi and not shutil.which(args.wix):
@@ -81,14 +83,11 @@ def build() -> None:
     if args.msi and not extension.is_file():
         parser.error('An installed WiX UI extension DLL is required. Supply --wix-ui-extension.')
 
-    # Reuse the application builder's registered VibeWare signing integration.
+    # Reuse the application builder's Certum signing integration.
     builder = project / 'tools/build_release.py'
     spec = importlib.util.spec_from_file_location('ram_release', builder)
     ram_builder = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ram_builder)
-    signer = ram_builder.development_signer() if args.msi and not args.release_certificate else None
-    if args.msi and signer is None and not args.release_certificate:
-        parser.error('Configure the registered VibeWare development signing kit before building the local MSI')
 
     version = tomllib.loads((project / 'pyproject.toml').read_text(encoding='utf-8'))['project']['version']
     if version != VERSION:
@@ -131,10 +130,7 @@ def build() -> None:
                 '-pdb', str(work / 'taskman.wixpdb'), '-o', str(installer),
                 str(ROOT / 'packaging/windows.wxs'),
             ], cwd=ROOT, env=env, check=True, timeout=600)
-            if args.release_certificate:
-                ram_builder.sign_release_file(installer, args.release_certificate)
-            else:
-                ram_builder.sign_development_file(signer, installer)
+            ram_builder.sign_release_file(installer, args.release_certificate)
         else:
             installer = work / f'taskman_{VERSION}_amd64.deb'
             package_deb(project, bundle, installer, VERSION)

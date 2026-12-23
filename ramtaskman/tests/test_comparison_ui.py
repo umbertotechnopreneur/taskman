@@ -294,7 +294,9 @@ class ComparisonUI(unittest.IsolatedAsyncioTestCase):
                 self.assertIsNotNone(screen._search_timer)
                 await pilot.press('escape')
                 await pilot.pause()
-                self.assertEqual(table.row_count, 4)
+                self.assertEqual(screen.query_one('#region-search', Input).value, 'heap')
+                self.assertEqual(table.row_count, 1)
+                self.assertEqual(next(iter(screen.rows.values())).category, 'heap')
                 self.assertIsNone(screen._search_timer)
 
 if __name__ == '__main__':

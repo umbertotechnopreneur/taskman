@@ -15,7 +15,8 @@ Windows Terminal or PowerShell in the extracted `ramtaskman` folder:
 
 Built on Windows x64. Use Windows 10 or later. The current release workflow
 requires a verified Certum signature on the Windows executable and installers.
-Local Windows packaging uses the registered VibeWare development signing kit.
+Local Windows packaging also requires Umberto Giacobbi's official personal Certum
+certificate and a working SimplySign session.
 
 ## Windows MSI
 
