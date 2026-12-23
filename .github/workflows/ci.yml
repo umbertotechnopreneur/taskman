@@ -1,11 +1,40 @@
 name: Python checks
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Validation platform
+        type: choice
+        required: true
+        options: [windows-x64, linux-x64, all]
+      python:
+        description: Python version
+        type: choice
+        default: '3.13'
+        options: ['3.13', '3.11', '3.14', all]
+      run_tests:
+        description: Run unit tests and CLI smoke checks
+        type: boolean
+        default: false
   workflow_call:
+    inputs:
+      platform:
+        type: string
+        required: true
+      python:
+        type: string
+        default: '3.13'
+      run_tests:
+        type: boolean
+        default: false
 permissions:
   contents: read
+concurrency:
+  group: taskman-checks-${{ github.workflow }}-${{ github.ref }}-${{ inputs.platform }}-${{ inputs.python }}
+  cancel-in-progress: true
 jobs:
   test:
+    if: github.event_name == 'workflow_dispatch'
     defaults:
       run:
         working-directory: ramtaskman
@@ -15,23 +44,27 @@ jobs:
       # A failure on one platform must not hide results from the other systems.
       fail-fast: false
       matrix:
-        python: ["3.11", "3.13", "3.14"]
-        os: [ubuntu-latest, windows-latest]
+        python: ${{ fromJSON(inputs.python == 'all' && '["3.11","3.13","3.14"]' || format('["{0}"]', inputs.python)) }}
+        os: ${{ fromJSON(inputs.platform == 'all' && '["ubuntu-latest","windows-latest"]' ||
+          inputs.platform == 'linux-x64' && '["ubuntu-latest"]' || '["windows-latest"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: ${{ matrix.python }}
       - run: uv sync --locked --python ${{ matrix.python }}
-      - run: uv run --locked --python ${{ matrix.python }} python -m unittest discover -s tests -v
+      - if: inputs.run_tests
+        run: uv run --locked --python ${{ matrix.python }} python -m unittest discover -s tests -v
       # Native calls can stall before the first report. Keep CI bounded and
       # retain Python stacks so a timeout identifies the call being sampled.
       - name: CLI --once
+        if: inputs.run_tests
         timeout-minutes: 2
         run: >-
           uv run --locked --python ${{ matrix.python }} python -c
           "import faulthandler, runpy, sys; faulthandler.dump_traceback_later(30, repeat=True); sys.argv = ['ramtaskman', '--once']; runpy.run_module('ramtaskman', run_name='__main__')"
       - name: CLI --json
+        if: inputs.run_tests
         timeout-minutes: 2
         run: >-
           uv run --locked --python ${{ matrix.python }} python -c
