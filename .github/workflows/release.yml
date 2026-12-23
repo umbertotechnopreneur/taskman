@@ -3,6 +3,11 @@ name: Build native packages and releases
 on:
   workflow_dispatch:
     inputs:
+      platform:
+        description: Packaging platform
+        type: choice
+        required: true
+        options: [windows-x64, linux-x64, all]
       publish_signed_release:
         description: Publish the existing draft with signed Windows packages
         type: boolean
@@ -12,15 +17,42 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: taskman-release
   cancel-in-progress: false
 
 jobs:
+  verify-request:
+    name: Verify packaging request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PLATFORM: ${{ inputs.platform }}
+      PUBLISH: ${{ inputs.publish_signed_release }}
+    steps:
+      - name: Check platform and publication scope
+        shell: bash
+        run: |
+          case "$PLATFORM" in
+            windows-x64 | linux-x64 | all) ;;
+            *) echo 'Choose a supported platform.' >&2; exit 1 ;;
+          esac
+          if [[ "$PUBLISH" == true && ( "$PLATFORM" != all || ! "$GITHUB_REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ) ]]; then
+            echo 'Publication requires all targets and a version tag.' >&2
+            exit 1
+          fi
+
   checks:
+    needs: verify-request
     uses: ./.github/workflows/ci.yml
+    with:
+      platform: ${{ inputs.platform }}
+      python: '3.13'
+      run_tests: true
 
   package:
+    needs: verify-request
     name: Package RAM TaskMan (linux-x64)
+    if: inputs.platform != 'windows-x64'
     runs-on: ubuntu-22.04
     timeout-minutes: 25
     defaults:
@@ -57,13 +89,15 @@ jobs:
           sha256sum *.whl *.tar.gz > source-sha256.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: ramtaskman-linux-x64
+          name: vibe--${{ inputs.publish_signed_release && 'release' || 'preview' }}--linux-x64--ramtaskman--${{ github.sha }}
           path: ramtaskman/dist/release/*
           if-no-files-found: error
           retention-days: 30
 
   suite:
+    needs: verify-request
     name: Package TaskMan installer (linux-x64)
+    if: inputs.platform != 'windows-x64'
     runs-on: ubuntu-22.04
     timeout-minutes: 35
     env:
@@ -97,14 +131,15 @@ jobs:
           test ! -L /usr/bin/rtm
       - uses: actions/upload-artifact@v4
         with:
-          name: taskman-suite-linux-x64
+          name: vibe--${{ inputs.publish_signed_release && 'release' || 'preview' }}--linux-x64--taskman-suite--${{ github.sha }}
           path: dist/release/*
           if-no-files-found: error
           retention-days: 30
 
   windows_candidate:
+    needs: verify-request
     name: Stage Windows x64 bundle for signing
-    if: ${{ !inputs.publish_signed_release }}
+    if: ${{ !inputs.publish_signed_release && inputs.platform != 'linux-x64' }}
     runs-on: windows-latest
     timeout-minutes: 25
     defaults:
@@ -125,13 +160,14 @@ jobs:
           uv run --locked --group release python tools/build_release.py --stage-windows "$env:RUNNER_TEMP/windows-candidate"
       - uses: actions/upload-artifact@v4
         with:
-          name: ramtaskman-windows-x64-candidate
+          name: vibe--preview--windows-x64--signing-candidate--${{ github.sha }}
           path: ${{ runner.temp }}/windows-candidate/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
 
   windows_draft:
+    needs: verify-request
     name: Retrieve signed Windows packages from the draft
     if: inputs.publish_signed_release
     runs-on: ubuntu-latest
@@ -307,7 +343,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: '*-linux-x64'
+          pattern: vibe--release--linux-x64--*--${{ github.sha }}
           path: release-assets
           merge-multiple: true
       - uses: actions/download-artifact@v4
@@ -370,3 +406,29 @@ jobs:
           title=$(sed -n '1s/^# //p' ramtaskman/packaging/RELEASE_NOTES.md)
           gh api --method PATCH "$endpoint" --silent -F draft=false -f name="$title" \
             -F body=@ramtaskman/packaging/RELEASE_NOTES.md
+
+
+  retain-artifacts:
+    name: Retain the latest packages for each target
+    needs: [checks, package, suite, windows_candidate, publish]
+    if: >-
+      always() && needs.checks.result == 'success' &&
+       (inputs.platform == 'windows-x64' || (needs.package.result == 'success' && needs.suite.result == 'success')) &&
+       (inputs.publish_signed_release && needs.publish.result == 'success' ||
+        (!inputs.publish_signed_release && (inputs.platform == 'linux-x64' || needs.windows_candidate.result == 'success')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Remove superseded workflow artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_ARTIFACT_NAMES: >-
+            ${{ inputs.platform != 'windows-x64' && format('vibe--{0}--linux-x64--ramtaskman--{1} vibe--{0}--linux-x64--taskman-suite--{1}', inputs.publish_signed_release && 'release' || 'preview', github.sha) || '' }}
+            ${{ !inputs.publish_signed_release && inputs.platform != 'linux-x64' && format('vibe--preview--windows-x64--signing-candidate--{0}', github.sha) || '' }}
+        run: python3 .github/scripts/retain_artifacts.py
