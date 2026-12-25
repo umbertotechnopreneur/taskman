@@ -68,6 +68,17 @@ class Preview:
     entries: tuple[tuple[str, str], ...]
     count: int
 
+    def sample(self) -> str:
+        """Show up to three recent lines from the exact export snapshot."""
+        recent: list[str] = []
+        for _, content in sorted(self.entries, reverse=True):
+            remaining = 3 - len(recent)
+            tail = content.rstrip('\n').rsplit('\n', remaining)[-remaining:]
+            recent.extend(reversed(tail))
+            if len(recent) == 3:
+                break
+        return '\n'.join(reversed(recent))
+
 
 def preview() -> Preview:
     """Only include the event formats emitted by the memory monitor."""

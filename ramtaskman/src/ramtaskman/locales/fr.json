@@ -441,6 +441,7 @@
   "about_title": "À propos",
   "support_preview": "Aperçu du diagnostic",
   "support_fields": "RAM TaskMan · 7 jours · {count} événements. Heure UTC, démarrage, type d’erreur et reprise. Aucun envoi.",
+  "support_sample": "Exemple des événements inclus (trois derniers)",
   "support_save": "Enregistrer le ZIP",
   "support_email": "Ouvrir un brouillon de courriel",
   "support_preparing": "Préparation du ZIP de diagnostic…",

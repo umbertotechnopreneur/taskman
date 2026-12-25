@@ -235,7 +235,10 @@ class AboutScreen(LocalizedModalScreen):
                 status.display = True
                 self._snapshot = await asyncio.to_thread(support_diagnostics.preview)
                 save.display = bool(self._snapshot.count)
-                status.update(tr('support_fields', count=self._snapshot.count))
+                summary = tr('support_fields', count=self._snapshot.count)
+                if self._snapshot.count:
+                    summary += '\n\n' + tr('support_sample') + '\n' + self._snapshot.sample()
+                status.update(summary)
             elif step == 'save' and self._snapshot is not None:
                 status.update(tr('support_preparing'))
                 self._archive = await asyncio.to_thread(support_diagnostics.create_archive, self._snapshot)

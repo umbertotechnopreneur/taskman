@@ -441,6 +441,7 @@
   "about_title": "Giới thiệu",
   "support_preview": "Xem trước chẩn đoán",
   "support_fields": "RAM TaskMan · 7 ngày · {count} sự kiện. Giờ UTC, khởi động, loại lỗi và khôi phục. Không gửi dữ liệu.",
+  "support_sample": "Mẫu sự kiện được đưa vào (ba sự kiện gần nhất)",
   "support_save": "Lưu ZIP",
   "support_email": "Mở thư nháp",
   "support_preparing": "Đang chuẩn bị tệp ZIP chẩn đoán…",

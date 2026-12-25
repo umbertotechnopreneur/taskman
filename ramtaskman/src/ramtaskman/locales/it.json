@@ -441,6 +441,7 @@
   "about_title": "Informazioni",
   "support_preview": "Anteprima diagnostica",
   "support_fields": "RAM TaskMan · 7 giorni · {count} eventi. Orario UTC, avvio, tipo di errore e ripristino. Nessun invio.",
+  "support_sample": "Esempio degli eventi inclusi (ultimi tre)",
   "support_save": "Salva ZIP",
   "support_email": "Apri bozza email",
   "support_preparing": "Preparazione dello ZIP diagnostico…",

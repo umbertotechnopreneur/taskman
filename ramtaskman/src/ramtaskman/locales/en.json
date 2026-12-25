@@ -441,6 +441,7 @@
   "about_title": "About",
   "support_preview": "Preview diagnostics",
   "support_fields": "RAM TaskMan · 7 days · {count} events. UTC time, startup, failure type and recovery. Nothing is sent.",
+  "support_sample": "Sample of included events (last three)",
   "support_save": "Save ZIP",
   "support_email": "Open email draft",
   "support_preparing": "Preparing the diagnostics ZIP…",

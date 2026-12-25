@@ -441,6 +441,7 @@
   "about_title": "关于",
   "support_preview": "预览诊断信息",
   "support_fields": "RAM TaskMan · 7 天 · {count} 个事件。包含 UTC 时间、启动、错误类型和恢复。不会发送数据。",
+  "support_sample": "包括的事件示例（最近三条）",
   "support_save": "保存 ZIP",
   "support_email": "打开邮件草稿",
   "support_preparing": "正在准备诊断 ZIP…",

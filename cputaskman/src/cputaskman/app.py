@@ -150,6 +150,7 @@ class HelpScreen(ModalScreen[None]):
 
 
 class AboutScreen(ModalScreen[None]):
+    AUTO_FOCUS = '#about-body'
     BINDINGS = [
         Binding('escape,enter,q,a', 'dismiss', 'Chiudi', priority=True),
         Binding('f1', 'app.help', 'Aiuto'), Binding('ctrl+k', 'app.commands', 'Comandi', priority=True),
@@ -179,7 +180,7 @@ class AboutScreen(ModalScreen[None]):
     def compose(self) -> ComposeResult:
         with Vertical():
             yield FramedHeading('Informazioni')
-            with VerticalScroll():
+            with VerticalScroll(id='about-body'):
                 yield BrandMark('CPU TaskMan', product=True, centered=True)
                 yield Static(Text(about.IDENTITY, style='bold'), id='version', classes='about-line')
                 yield Static('[V] Copia versione', classes='about-keys', markup=False)

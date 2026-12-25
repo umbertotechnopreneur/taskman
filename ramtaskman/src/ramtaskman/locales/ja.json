@@ -441,6 +441,7 @@
   "about_title": "このアプリについて",
   "support_preview": "診断のプレビュー",
   "support_fields": "RAM TaskMan · 7 日間 · {count} 件。UTC 時刻、起動、エラーの種類、復旧。送信は行いません。",
+  "support_sample": "含まれるイベントの例（直近3件）",
   "support_save": "ZIP を保存",
   "support_email": "メールの下書きを開く",
   "support_preparing": "診断 ZIP を準備中…",

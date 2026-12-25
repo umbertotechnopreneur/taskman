@@ -12,6 +12,7 @@ from rich.console import Console
 from rich.text import Text
 
 from . import __version__, about
+from .error_reporting import install_crash_handlers, report as report_sentry
 from .collector import Collector
 from .i18n import LANGUAGES, translate
 from .messages import error_text, localize
@@ -170,6 +171,7 @@ def _print_sample(snap: Snapshot, language: str) -> None:
 
 
 def main() -> int:
+    install_crash_handlers(__version__)
     arguments = sys.argv[1:]
     language = _language_from_arguments(arguments)
     parser = _parser(language)
@@ -240,6 +242,7 @@ def main() -> int:
             RamTaskManager(collector, args.interval, args.processes, slim=False,
                            language=language, ram_price=price, welcome_path=welcome_marker()).run()
     except (RuntimeError, OSError, KeyError) as error:
+        report_sentry(__version__, 'cli.run', error)
         print('ramtaskman: ' + localize(error_text(error), language), file=sys.stderr)
         return 1
     return 0

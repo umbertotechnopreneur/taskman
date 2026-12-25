@@ -441,6 +441,7 @@
   "about_title": "Über",
   "support_preview": "Diagnosevorschau",
   "support_fields": "RAM TaskMan · 7 Tage · {count} Ereignisse. UTC-Zeit, Start, Fehlertyp und Wiederherstellung. Kein Versand.",
+  "support_sample": "Beispiel der enthaltenen Ereignisse (letzte drei)",
   "support_save": "ZIP speichern",
   "support_email": "E-Mail-Entwurf öffnen",
   "support_preparing": "Diagnose-ZIP wird vorbereitet…",
