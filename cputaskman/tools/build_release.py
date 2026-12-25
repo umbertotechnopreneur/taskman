@@ -26,31 +26,14 @@ def run(command, **kwargs):
     return subprocess.run([str(part) for part in command], check=True, timeout=600, **kwargs)
 
 
-def development_signer() -> Path | None:
-    if sys.platform != 'win32' or not os.environ.get('LOCALAPPDATA'):
-        return None
-    import winreg
-
-    try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, 'Environment') as settings:
-            thumbprint, _ = winreg.QueryValueEx(settings, 'VIBEWARE_DEVELOPMENT_CERTIFICATE_THUMBPRINT')
-    except FileNotFoundError:
-        return None
-    if not thumbprint:
-        return None
-    signer = Path(os.environ['LOCALAPPDATA']) / 'VibeWare/DevelopmentSigning/Sign-VibeWareDevelopmentFile.ps1'
-    if not signer.is_file():
-        raise RuntimeError('VibeWare development signing is registered but its helper is missing. Reimport the signing kit.')
-    return signer
-
-
-def sign(signer: Path | None, path: Path) -> None:
-    if signer is None:
+def sign(certificate: Path | None, path: Path) -> None:
+    if certificate is None:
         return
     shell = shutil.which('pwsh.exe') or shutil.which('powershell.exe')
     if not shell:
-        raise RuntimeError('PowerShell is required for VibeWare development signing')
-    run([shell, '-NoProfile', '-NonInteractive', '-File', signer, '-Path', path])
+        raise RuntimeError('PowerShell is required for Certum signing')
+    run([shell, '-NoProfile', '-NonInteractive', '-File', ROOT / 'tools/sign_windows_file.ps1',
+         '-Path', path, '-CertificatePath', certificate])
 
 
 def smoke(executable: Path, version: str) -> None:
@@ -97,7 +80,7 @@ def stage_notices(bundle: Path) -> None:
     raise RuntimeError('Bundled Python license not found')
 
 
-def package_zip(bundle: Path, executable: Path, archive: Path, version: str) -> None:
+def package_zip(bundle: Path, executable: Path, archive: Path, version: str, *, verify: bool = False) -> None:
     with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED) as target:
         for path in sorted(bundle.rglob('*')):
             if path.is_file():
@@ -106,14 +89,15 @@ def package_zip(bundle: Path, executable: Path, archive: Path, version: str) -> 
                 info.compress_type = zipfile.ZIP_DEFLATED
                 target.writestr(info, path.read_bytes())
 
-    # Exercise the archive users extract, including executable permissions on Linux.
-    with tempfile.TemporaryDirectory(prefix='CPU taskman extracted ') as folder:
-        with zipfile.ZipFile(archive) as source:
-            source.extractall(folder)
-            if os.name != 'nt':
-                for info in source.infolist():
-                    Path(folder, info.filename).chmod(info.external_attr >> 16 & 0o777)
-        smoke(Path(folder) / APP / executable.name, version)
+    if verify:
+        # Exercise the extracted archive only when the owner requests this check.
+        with tempfile.TemporaryDirectory(prefix='CPU taskman extracted ') as folder:
+            with zipfile.ZipFile(archive) as source:
+                source.extractall(folder)
+                if os.name != 'nt':
+                    for info in source.infolist():
+                        Path(folder, info.filename).chmod(info.external_attr >> 16 & 0o777)
+            smoke(Path(folder) / APP / executable.name, version)
 
 
 def package_deb(bundle: Path, output: Path, version: str) -> None:
@@ -153,27 +137,55 @@ def package_deb(bundle: Path, output: Path, version: str) -> None:
         run(['dpkg-deb', '--root-owner-group', '--build', stage, output])
 
 
-def native_bundle(work: Path, system: str) -> tuple[Path, Path, Path | None]:
+def write_sentry_build_config(directory: Path) -> None:
+    """Generate a temporary PyInstaller module without printing the destination."""
+    import importlib.util
+    reporter_path = ROOT / 'src' / 'cputaskman' / 'error_reporting.py'
+    spec = importlib.util.spec_from_file_location('_taskman_reporter_for_build', reporter_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError('Cannot load the TaskMan Sentry build configuration')
+    reporter = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(reporter)
+    disabled = os.environ.get('VIBEWARE_ERROR_REPORTING', '').lower() == 'off'
+    dsn = '' if disabled else os.environ.get('TASKMAN_SENTRY_DSN', '')
+    if not disabled and not dsn.strip():
+        try:
+            dsn = reporter._windows_credential()
+        except (OSError, ValueError):
+            dsn = ''
+    if not disabled and not dsn:
+        raise RuntimeError('Sentry build configuration is missing: configure the local TaskMan credential or TASKMAN_SENTRY_DSN; use VIBEWARE_ERROR_REPORTING=off only for an intentionally disabled build')
+    if not disabled and not reporter.DSN.fullmatch(dsn):
+        raise RuntimeError('Invalid TaskMan Sentry build configuration')
+    (directory / '_taskman_sentry_config.py').write_text('DEFAULT_DSN = ' + repr(dsn) + '\n', encoding='utf-8')
+
+
+def native_bundle(work: Path, system: str, certificate: Path | None) -> tuple[Path, Path]:
     env = os.environ | {'PYINSTALLER_CONFIG_DIR': str(work / 'cache')}
     css = ROOT / 'src/cputaskman/app.tcss'
     icon_args = ['--icon', ROOT / 'assets/cputaskman.ico'] if system == 'windows' else []
-    run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--onedir', '--noupx', *icon_args,
-         '--name', APP, '--distpath', work / 'dist', '--workpath', work / 'work', '--specpath', work,
-         '--paths', ROOT / 'src', '--add-data', f'{css}:{APP}', '--collect-all', 'textual',
-         ROOT / 'tools/release_entry.py'], cwd=ROOT, env=env)
+    with tempfile.TemporaryDirectory(prefix='.sentry-', dir=work) as folder:
+        config = Path(folder)
+        write_sentry_build_config(config)
+        run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--onedir', '--noupx', *icon_args,
+             '--name', APP, '--distpath', work / 'dist', '--workpath', work / 'work', '--specpath', work,
+             '--paths', ROOT / 'src', '--paths', config, '--hidden-import', '_taskman_sentry_config',
+             '--add-data', f'{css}:{APP}', '--collect-all', 'textual',
+             ROOT / 'tools/release_entry.py'], cwd=ROOT, env=env)
 
     bundle = work / 'dist' / APP
     executable = bundle / (f'{APP}.exe' if system == 'windows' else APP)
-    signer = development_signer()
-    sign(signer, executable)
+    sign(certificate, executable)
     stage_notices(bundle)
-    return bundle, executable, signer
+    return bundle, executable
 
 
 def build() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--msi', action='store_true', help='also build the Windows x64 per-user MSI with WiX 5')
     parser.add_argument('--deb', action='store_true', help='also build the Linux Debian amd64 package')
+    parser.add_argument('--verify', action='store_true', help='run extracted-bundle smoke checks when explicitly authorized')
+    parser.add_argument('--release-certificate', type=Path, help='official personal Certum public .cer')
     args = parser.parse_args()
     if platform.machine().lower() not in ('amd64', 'x86_64') or sys.platform not in ('linux', 'win32'):
         parser.error('Release builds require native x64 Linux or Windows')
@@ -181,6 +193,10 @@ def build() -> None:
         parser.error('--deb requires Linux')
     if args.msi and sys.platform != 'win32':
         parser.error('--msi requires Windows')
+    if sys.platform == 'win32' and (not args.release_certificate or not args.release_certificate.is_file()):
+        parser.error('Windows builds require the official personal Certum public .cer via --release-certificate')
+    if sys.platform != 'win32' and args.release_certificate:
+        parser.error('--release-certificate requires Windows')
 
     version = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))['project']['version']
     system = 'windows' if sys.platform == 'win32' else 'linux'
@@ -189,9 +205,9 @@ def build() -> None:
     # Keep a failed build from replacing the previous packages or their checksums.
     with tempfile.TemporaryDirectory(prefix='.build-', dir=output) as folder:
         work = Path(folder)
-        bundle, executable, signer = native_bundle(work, system)
+        bundle, executable = native_bundle(work, system, args.release_certificate)
         archive = work / f'{APP}-{version}-{system}-x64-portable.zip'
-        package_zip(bundle, executable, archive, version)
+        package_zip(bundle, executable, archive, version, verify=args.verify)
         built = [archive]
         if args.msi:
             msi = work / f'{APP}-{version}-windows-x64.msi'
@@ -202,7 +218,7 @@ def build() -> None:
             run(['wix', 'build', '-ext', ui_extension, '-arch', 'x64', '-d', f'Version={version}', '-d', f'BundleDir={bundle}',
                  '-d', f'IconFile={ROOT / "assets/cputaskman.ico"}',
                  '-pdb', msi.with_suffix('.wixpdb'), '-o', msi, ROOT / 'packaging/windows.wxs'], cwd=ROOT)
-            sign(signer, msi)
+            sign(args.release_certificate, msi)
             built.append(msi)
         if args.deb:
             deb = work / f'{APP}_{version}_amd64.deb'

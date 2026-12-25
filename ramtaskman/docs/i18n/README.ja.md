@@ -20,7 +20,7 @@ ramtaskmanはLinuxとWindowsで開発・テストしている実験的なメモ�
 
 ## 使い始める
 
-Python 3.11以上とuvが必要です。Linuxでは/procとsmaps_rollupが必要です。初回は固定された依存関係のインストールにネットワークが必要です。環境とキャッシュはプロジェクト内に置かれます。
+Python 3.11以上とuvが必要です。Linuxでは/procとsmaps_rollupが必要です。Linux の初回起動時は固定された依存関係のインストールにネットワークが必要です。環境とキャッシュはプロジェクト内に置かれます。
 
 ```bash
 git clone https://github.com/umbertotechnopreneur/taskman.git
@@ -28,9 +28,12 @@ cd taskman/ramtaskman
 ./run.sh
 ```
 
-WindowsではプロジェクトフォルダーのWindows Terminalから実行します:
+Windows では、システムにインストール済みの互換性のある Python を使い、`ramtaskman` フォルダーから一度だけ環境を準備します。次回以降は `.\run.cmd` で起動できます。
 
 ```powershell
+$env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
+$env:UV_PYTHON_DOWNLOADS = 'never'
+uv sync --locked --inexact --no-managed-python
 .\run.cmd
 ```
 
@@ -61,7 +64,7 @@ WindowsではプロジェクトフォルダーのWindows Terminalから実行し
 ./run.sh --ram-price 320 --ram-currency EUR --ram-months 36
 ```
 
-RAM全体の価格を自分で入力します。価格検索やネットワーク要求は行いません。既定の容量はOSから見えるRAMです。公称32 GiBのキットには `--ram-capacity-gib 32` を指定できます。価値 = 価格 × 帰属可能なバイト数 / 容量。`--ram-months` はこのハードウェア価値を指定月数で割ります。請求額、消費電力、月平均、保証された節約額ではありません。LinuxはPSS、Windowsはプライベート常駐メモリのみを表すUSSを使い、RSSへの代替はありません。不完全なグループはn/a（JSONでは `null`）です。アプリと構成プロセス、またはシステムメモリを重複して合計しないでください。測定は順次行われ、アトミックではありません。JSONには要求時のみ `ram_valuation` が追加されます。F1で情報とクレジットを開き、Escで監視に戻ります。
+RAM全体の価格を自分で入力します。価格検索やネットワーク要求は行いません。既定の容量はOSから見えるRAMです。公称32 GiBのキットには `--ram-capacity-gib 32` を指定できます。価値 = 価格 × 帰属可能なバイト数 / 容量。`--ram-months` はこのハードウェア価値を指定月数で割ります。請求額、消費電力、月平均、保証された節約額ではありません。LinuxはPSS、Windowsはプライベート常駐メモリのみを表すUSSを使い、RSSへの代替はありません。不完全なグループはn/a（JSONでは `null`）です。アプリと構成プロセス、またはシステムメモリを重複して合計しないでください。測定は順次行われ、アトミックではありません。JSONには要求時のみ `ram_valuation` が追加されます。A または F1 で情報とクレジットを開き、Escで監視に戻ります。
 
 ## 実験的プロジェクト: 数値は慎重に解釈してください
 

@@ -20,7 +20,7 @@ ramtaskman 是一款在 Linux 和 Windows 上开发和测试的实验性内存�
 
 ## 开始使用
 
-需要 Python 3.11 或更高版本以及 uv。Linux 需要 /proc 和 smaps_rollup。首次运行需要网络安装锁定的依赖；环境和缓存保存在项目目录中。
+需要 Python 3.11 或更高版本以及 uv。Linux 需要 /proc 和 smaps_rollup。Linux 首次运行需要网络安装锁定的依赖；环境和缓存保存在项目目录中。
 
 ```bash
 git clone https://github.com/umbertotechnopreneur/taskman.git
@@ -28,9 +28,12 @@ cd taskman/ramtaskman
 ./run.sh
 ```
 
-在 Windows Terminal 中进入项目目录并运行：
+在 Windows 上，请使用系统中已安装的兼容 Python，在 `ramtaskman` 文件夹中配置一次环境。以后只需运行 `.\run.cmd`。
 
 ```powershell
+$env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
+$env:UV_PYTHON_DOWNLOADS = 'never'
+uv sync --locked --inexact --no-managed-python
 .\run.cmd
 ```
 
@@ -61,7 +64,7 @@ cd taskman/ramtaskman
 ./run.sh --ram-price 320 --ram-currency EUR --ram-months 36
 ```
 
-请自行输入整机 RAM 的价格；应用不会查询价格或发送网络请求。默认容量是操作系统可见的 RAM；标称 32 GiB 的套装可指定 `--ram-capacity-gib 32`。价值 = 价格 × 可归属字节数 / 容量。`--ram-months` 将此硬件价值除以所选月数：它不是账单、能耗、月平均值，也不保证节省费用。Linux 使用 PSS；Windows 使用 USS，仅计算私有驻留内存，不回退到 RSS。不完整的分组仍显示 n/a（JSON 中为 `null`）。不要将应用与其成员进程或系统内存重复相加。采样是顺序进行的，并非原子快照。JSON 仅在请求时添加 `ram_valuation`。F1 打开关于和致谢，Esc 返回监控。
+请自行输入整机 RAM 的价格；应用不会查询价格或发送网络请求。默认容量是操作系统可见的 RAM；标称 32 GiB 的套装可指定 `--ram-capacity-gib 32`。价值 = 价格 × 可归属字节数 / 容量。`--ram-months` 将此硬件价值除以所选月数：它不是账单、能耗、月平均值，也不保证节省费用。Linux 使用 PSS；Windows 使用 USS，仅计算私有驻留内存，不回退到 RSS。不完整的分组仍显示 n/a（JSON 中为 `null`）。不要将应用与其成员进程或系统内存重复相加。采样是顺序进行的，并非原子快照。JSON 仅在请求时添加 `ram_valuation`。A 或 F1 打开关于和致谢，Esc 返回监控。
 
 ## 实验性项目：请谨慎解读数据
 

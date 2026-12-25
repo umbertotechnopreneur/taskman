@@ -1,18 +1,17 @@
 """Platform-neutral sampling orchestration; UI sees only Snapshot."""
 from __future__ import annotations
 
+import math
 import sys
 import time
-import threading
-import math
-from bisect import bisect_right
 from collections.abc import Callable
 from pathlib import Path
 
 import psutil
 
-from .models import Snapshot
+from .measurement_scheduler import MeasurementScheduler, ProcessKey
 from .messages import message
+from .models import Snapshot, SystemMemory
 
 
 def make_backend(platform: str | None = None, proc: Path = Path('/proc')):
@@ -45,29 +44,12 @@ class Collector:
         self.selected_priority = selected_priority
         self.measurement_backoff = measurement_backoff
         self.slow_seconds = slow_seconds
-        self._priority_lock = threading.Lock()
-        self._priority_key: tuple[int, float] | None = None
-        self._cycle = 0
-        # key -> (consecutive costly/denied attempts, next retry cycle, reason)
-        self._backoff: dict[tuple[int, float], tuple[int, int, str]] = {}
-        self._measurement_cursor: tuple[int, float] | None = None
+        self._scheduler = MeasurementScheduler()
         self._cpu_primed = False
 
-    def set_priority(self, key: tuple[int, float] | None) -> None:
+    def set_priority(self, key: ProcessKey | None) -> None:
         """Safely set one selected PID+start; disabling priority keeps default behaviour."""
-        with self._priority_lock:
-            self._priority_key = key
-
-    def _record_cost(self, key: tuple[int, float], elapsed: float, denied: bool) -> None:
-        if not self.measurement_backoff:
-            return
-        if not denied and elapsed < self.slow_seconds:
-            self._backoff.pop(key, None)
-            return
-        streak = self._backoff.get(key, (0, 0, ''))[0] + 1
-        delay = 0 if streak < 2 else min(8, 2 ** min(streak - 2, 3))
-        self._backoff[key] = (streak, self._cycle + delay + 1,
-                              message('tech_denied') if denied else message('tech_slow_read'))
+        self._scheduler.set_priority(key)
 
     def sample(self, cancelled: Callable[[], bool] | None = None) -> Snapshot:
         start = time.monotonic()
@@ -75,8 +57,9 @@ class Collector:
         cpu = psutil.cpu_percent(interval=None)
         system.cpu_percent = cpu if self._cpu_primed else None
         self._cpu_primed = True
-        if self.max_measurements is not None:
-            return self._sample_bounded(start, system, cancelled)
+        budget = self.max_measurements
+        if budget is not None:
+            return self._sample_bounded(start, system, cancelled, budget)
         rows = []
         skipped = 0
         complete = True
@@ -97,7 +80,8 @@ class Collector:
                         platform=self.backend.name, source=self.backend.source,
                         unsupported=dict(self.backend.unsupported), enumeration_complete=complete and skipped == 0)
 
-    def _sample_bounded(self, start, system, cancelled: Callable[[], bool] | None) -> Snapshot:
+    def _sample_bounded(self, start: float, system: SystemMemory,
+                        cancelled: Callable[[], bool] | None, budget: int) -> Snapshot:
         """Enumerate all identities; rotate which processes receive fresh counters.
 
         No historical metrics are reused. If an identity cannot be read, group
@@ -123,43 +107,12 @@ class Collector:
             except (psutil.NoSuchProcess, psutil.ZombieProcess, FileNotFoundError, ProcessLookupError,
                     psutil.AccessDenied, PermissionError):
                 skipped += 1
-        count = len(identities)
-        self._cycle += 1
-        ordered_keys = sorted((row.pid, row.started_at) for _, row in identities)
-        if enumeration_complete and skipped == 0:
-            alive = set(ordered_keys)
-            self._backoff = {key: value for key, value in self._backoff.items() if key in alive}
-        else:
-            # A long sequence of incomplete enumerations must not retain an
-            # unbounded history of disappeared PIDs. Dropping a record merely
-            # permits a fresh attempt; it never fabricates a measurement.
-            self._backoff = {key: value for key, value in self._backoff.items()
-                             if self._cycle - value[1] <= 128}
-        # Build a fair rotation from eligible identities, without reusing an
-        # older measurement for a process deferred by the budget or backoff.
-        eligible_keys = [key for key in ordered_keys if not self.measurement_backoff or
-                         self._backoff.get(key, (0, 0, ''))[1] <= self._cycle]
-        scheduled = min(len(eligible_keys), self.max_measurements)
-        offset = (bisect_right(ordered_keys, self._measurement_cursor) % count
-                  if count and self._measurement_cursor is not None else 0)
-        # One reserved slot at most; with budget 1 only every third cycle, so
-        # normal round-robin still makes progress even for a pinned PID.
-        with self._priority_lock:
-            priority = self._priority_key
-        use_priority = (self.selected_priority and priority in eligible_keys and scheduled > 0 and
-                        (self.max_measurements > 1 or self._cycle % 3 == 1) and len(eligible_keys) > 1)
-        selected_keys = [priority] if use_priority else []
-        selected_set = set(selected_keys)
-        eligible = set(eligible_keys)
-        for i in range(count):
-            key = ordered_keys[(offset + i) % count]
-            if len(selected_keys) >= scheduled:
-                break
-            if key in eligible and key not in selected_set:
-                selected_keys.append(key)
-                selected_set.add(key)
-        rotation_keys = [key for key in selected_keys if not (use_priority and key == priority)]
-        chosen = selected_set
+        scheduler = self._scheduler
+        chosen, rotation = scheduler.schedule(
+            ((row.pid, row.started_at) for _, row in identities), budget,
+            enumeration_complete=enumeration_complete and skipped == 0,
+            selected_priority=self.selected_priority, measurement_backoff=self.measurement_backoff,
+        )
         # Measure only the selected identities; unselected ones remain visible
         # with explicit missing metrics and a reason for the deferral.
         rows = []
@@ -169,14 +122,12 @@ class Collector:
         for process, row in identities:
             if cancelled is not None and cancelled():
                 interrupted = True
-            if (row.pid, row.started_at) not in chosen or interrupted:
-                backoff = self._backoff.get((row.pid, row.started_at)) if self.measurement_backoff else None
-                row.reason = (message('tech_deferred_cancelled') if interrupted else
-                              message('tech_deferred_backoff', reason=backoff[2]) if backoff and backoff[1] > self._cycle else
-                              message('tech_deferred_budget'))
+            key = (row.pid, row.started_at)
+            if key not in chosen or interrupted:
+                row.reason = (message('tech_deferred_cancelled') if interrupted else scheduler.deferral_reason(
+                    key, measurement_backoff=self.measurement_backoff))
                 rows.append(row)
                 continue
-            key = (row.pid, row.started_at)
             measurement_start = time.monotonic()
             try:
                 attempted += 1
@@ -186,10 +137,12 @@ class Collector:
                     skipped += 1
                 else:
                     elapsed = time.monotonic() - measurement_start
-                    self._record_cost(key, elapsed, measured.measurement_access_denied)
+                    scheduler.record_cost(key, elapsed, measured.measurement_access_denied,
+                                          measurement_backoff=self.measurement_backoff, slow_seconds=self.slow_seconds)
                     rows.append(measured)
             except (psutil.AccessDenied, PermissionError):
-                self._record_cost(key, time.monotonic() - measurement_start, True)
+                scheduler.record_cost(key, time.monotonic() - measurement_start, True,
+                                      measurement_backoff=self.measurement_backoff, slow_seconds=self.slow_seconds)
                 row.rss = row.pss = row.uss = row.swap = row.swap_pss = None
                 row.breakdown = {}
                 row.measurement_access_denied = True
@@ -197,12 +150,8 @@ class Collector:
                 rows.append(row)
             except (psutil.NoSuchProcess, psutil.ZombieProcess, FileNotFoundError, ProcessLookupError):
                 skipped += 1
-        # Advance only over the contiguous scheduled prefix actually attempted.
-        for key in rotation_keys:
-            if key not in attempted_keys:
-                break
-            self._measurement_cursor = key
+        scheduler.advance(rotation, attempted_keys)
         return Snapshot(time.time(), system, rows, (time.monotonic() - start) * 1000, skipped,
                         platform=self.backend.name, source=self.backend.source,
                         unsupported=dict(self.backend.unsupported), enumeration_complete=enumeration_complete and skipped == 0,
-                        measurement_attempted=attempted, measurement_deferred=count - attempted)
+                        measurement_attempted=attempted, measurement_deferred=len(identities) - attempted)

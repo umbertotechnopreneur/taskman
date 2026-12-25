@@ -20,7 +20,7 @@ ramtaskman은 Linux와 Windows에서 개발하고 테스트하는 실험적인 �
 
 ## 시작하기
 
-Python 3.11 이상과 uv가 필요합니다. Linux에는 /proc와 smaps_rollup이 필요합니다. 첫 실행 시 고정된 의존성 설치에 네트워크가 필요하며 환경과 캐시는 프로젝트 폴더에 유지됩니다.
+Python 3.11 이상과 uv가 필요합니다. Linux에는 /proc와 smaps_rollup이 필요합니다. Linux에서는 첫 실행 시 고정된 의존성 설치에 네트워크가 필요하며 환경과 캐시는 프로젝트 폴더에 유지됩니다.
 
 ```bash
 git clone https://github.com/umbertotechnopreneur/taskman.git
@@ -28,9 +28,12 @@ cd taskman/ramtaskman
 ./run.sh
 ```
 
-Windows Terminal에서 프로젝트 폴더로 이동한 후 실행하세요:
+Windows에서는 시스템에 설치된 호환 Python으로 `ramtaskman` 폴더에서 한 번만 환경을 준비합니다. 이후에는 `.\run.cmd`만 실행하세요.
 
 ```powershell
+$env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
+$env:UV_PYTHON_DOWNLOADS = 'never'
+uv sync --locked --inexact --no-managed-python
 .\run.cmd
 ```
 
@@ -61,7 +64,7 @@ Windows Terminal에서 프로젝트 폴더로 이동한 후 실행하세요:
 ./run.sh --ram-price 320 --ram-currency EUR --ram-months 36
 ```
 
-전체 RAM의 가격을 직접 입력합니다. 가격 조회나 네트워크 요청은 없습니다. 기본 용량은 운영체제에 보이는 RAM이며, 정격 32 GiB 키트는 `--ram-capacity-gib 32`로 지정합니다. 가치 = 가격 × 귀속 가능한 바이트 / 용량입니다. `--ram-months`는 이 하드웨어 가치를 선택한 개월 수로 나눕니다. 청구액, 에너지 소비, 월평균 또는 보장된 절약액이 아닙니다. Linux는 PSS를, Windows는 개인 상주 메모리만 나타내는 USS를 사용하며 RSS로 대체하지 않습니다. 불완전한 그룹은 n/a(JSON에서는 `null`)입니다. 앱과 그 구성 프로세스 또는 시스템 메모리를 중복 합산하지 마세요. 샘플은 순차적이며 원자적이지 않습니다. JSON은 요청할 때만 `ram_valuation`을 포함합니다. F1은 정보와 크레딧을 열고 Esc는 모니터링으로 돌아갑니다.
+전체 RAM의 가격을 직접 입력합니다. 가격 조회나 네트워크 요청은 없습니다. 기본 용량은 운영체제에 보이는 RAM이며, 정격 32 GiB 키트는 `--ram-capacity-gib 32`로 지정합니다. 가치 = 가격 × 귀속 가능한 바이트 / 용량입니다. `--ram-months`는 이 하드웨어 가치를 선택한 개월 수로 나눕니다. 청구액, 에너지 소비, 월평균 또는 보장된 절약액이 아닙니다. Linux는 PSS를, Windows는 개인 상주 메모리만 나타내는 USS를 사용하며 RSS로 대체하지 않습니다. 불완전한 그룹은 n/a(JSON에서는 `null`)입니다. 앱과 그 구성 프로세스 또는 시스템 메모리를 중복 합산하지 마세요. 샘플은 순차적이며 원자적이지 않습니다. JSON은 요청할 때만 `ram_valuation`을 포함합니다. A 또는 F1은 정보와 크레딧을 열고 Esc는 모니터링으로 돌아갑니다.
 
 ## 실험적 프로젝트: 수치를 신중히 해석하세요
 

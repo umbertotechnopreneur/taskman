@@ -79,6 +79,6 @@ L'utente privilegia agenti di coding e API cloud per sviluppo AI; questo monitor
 Non eseguire o programmare logout, reboot, spegnimento, riavvio desktop o arresto del gestore
 grafico. Lascia sempre aperta la sessione dell'utente.
 
-## Firma di sviluppo su Windows
+## Firma Windows
 
-- Per le build di sviluppo Windows firma l'eseguibile e l'MSI, quando richiesto, con il certificato condiviso VibeWare `CN=Umberto Giacobbi`. Riusa il kit **VibeWare Development Signing** sul Desktop e il comando di packaging del progetto. Per la distribuzione pubblica segui le procedure di rilascio già previste.
+- Firma le build Windows locali, inclusi eseguibile ed eventuale MSI, con il certificato personale ufficiale Certum di Umberto Giacobbi. Usa il certificato pubblico `.cer` e SimplySign nel comando di packaging; se non disponibile, fermati. Segui le procedure di rilascio già previste per la distribuzione pubblica.

@@ -1,6 +1,8 @@
 /* Adapted from gputaskman, Copyright (c) 2026 Scott Hanselman, MIT. */
 
     Screen { layout: vertical; }
+    #brand { height: auto; padding: 0 1; }
+    #coverage { display: none; height: auto; padding: 0 1; color: $text-muted; }
     #dashboard { height: auto; max-height: 50%; }
     #system { height: auto; border: round $success; padding: 0 1; }
     #device { height: auto; border: round $accent; padding: 0 1; }
@@ -20,6 +22,13 @@
     Screen.slim #device, Screen.slim #system, Screen.slim #inspector { border: none; }
     Screen.slim #inspector { height: 1; }
     Screen.slim #chart-controls { display: none; }
+
+    Screen.tight-diagnostics #dashboard { max-height: 27%; }
+    Screen.tight-diagnostics #device, Screen.tight-diagnostics #system,
+    Screen.tight-diagnostics #history, Screen.tight-diagnostics #inspector { border: none; }
+    Screen.tight-diagnostics #coverage { display: block; }
+    Screen.tight-diagnostics #inspector { max-height: 2; }
+    Screen.tight-diagnostics #chart-controls, Screen.tight-diagnostics #chart-note { display: none; }
 
     #filters { display: none; height: auto; }
     #search { height: 1; border: none; padding: 0 1; }

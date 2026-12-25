@@ -8,7 +8,7 @@ from rich.console import Console, ConsoleOptions, RenderResult
 from rich.measure import Measurement
 from rich.text import Text
 
-from .ram_bar import cell_widths
+from .ram_bar import append_bar_segment, append_legend_entry, cell_widths
 from .report import size
 from .i18n import translate
 
@@ -69,13 +69,7 @@ class MemoryBreakdownBar:
             return result
         counts = cell_widths([p.value for p in self.parts], self.total, remaining)
         for part, count in zip(self.parts, counts):
-            label_cells = cell_len(part.short)
-            if count >= label_cells + 2:
-                padding = count - label_cells
-                caption = ' ' * (padding // 2) + part.short + ' ' * (padding - padding // 2)
-            else:
-                caption = ' ' * count
-            result.append(caption, style=f'{part.foreground} on {part.color}')
+            append_bar_segment(result, part.short, count, part.color, part.foreground)
         return result
 
     def legend(self) -> Text:
@@ -83,10 +77,7 @@ class MemoryBreakdownBar:
         if not self.valid:
             return result
         for part in self.parts:
-            if result:
-                result.append('  ')
-            result.append('■ ', style=part.color)
-            result.append(f'{part.label} {size(part.value)}')
+            append_legend_entry(result, part.label, part.value, part.color)
         return result
 
     def __rich_console__(self, console: Console, options: ConsoleOptions) -> RenderResult:

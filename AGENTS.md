@@ -21,5 +21,5 @@
 - Usa Python, Textual e psutil per RAM TaskMan. Mantieni i nomi, i percorsi e le identità MSI dei pacchetti esistenti. CPU TaskMan è archiviato in `cputaskman/`. Conserva il sorgente, la licenza e le attribuzioni. Limita installer e workflow attivi a RAM TaskMan.
 - Campiona fuori dal thread della UI, misura la durata del campione e controlla PID e tempo di avvio prima di attribuire i dati. Rappresenta una misura indisponibile con `None`, `null` o `n/a` secondo il formato. Scarta le letture obsolete e mostra lo stato di copertura. Per screenshot e fixture usa dati sintetici.
 - Usa soltanto metadati autorizzati dei processi. Evita lettura dei contenuti dei file, memoria dei processi, argomenti, variabili d’ambiente e rete. La diagnostica resta di sola lettura.
-- Crea i pacchetti dal sorgente. Usa il certificato di sviluppo VibeWare registrato per gli eseguibili e gli MSI Windows locali. Lascia pubblicazione, push e operazioni esterne all’autorizzazione dell’utente.
+- Crea i pacchetti dal sorgente. Firma gli eseguibili e gli MSI Windows locali con il certificato personale ufficiale Certum di Umberto Giacobbi. Lascia pubblicazione, push e operazioni esterne all’autorizzazione dell’utente.
 - Mantieni ambienti e cache generati dentro il progetto. Non arrestare o riavviare la sessione, il sistema o l’ambiente grafico.

@@ -23,7 +23,7 @@ Die visuelle Struktur von gputaskman, angepasst an den Speicher von Linux, Windo
 
 **Anwendung:** unter Linux identifiziert eine explizite systemd-cgroup die App-Instanz, auch mit Hilfsprozessen unterschiedlicher Programme. Verschiedene Benutzer und Instanzen bleiben getrennt. Ohne diese Identität, auch unter Windows/macOS, wird Benutzer + Programm verwendet oder Benutzer + Name als Heuristik, wenn der Pfad nicht lesbar ist. Der Inspektor nennt das Verfahren.
 
-**Suche und Filter:** **/** sucht nach Name, Programm oder exakter PID; **f** wählt Benutzer und Speicherzustand (**unvollständige Daten** und unter Linux auch **mit Swap**). Filter lassen sich kombinieren. Eine App passt, wenn ein Prozess Suchbegriff oder Speicherzustand erfüllt; ihre Summe behält alle Mitglieder. Filter bleiben beim Wechsel zur Prozessansicht erhalten. Sie wirken vor Top 30; Diagramme und Übersicht beschreiben das gesamte System. **Enter** aus der Suche kehrt zur Tabelle zurück. **Esc** in den Steuerelementen oder **Reset** löscht Filter; **Esc** in der Prozesstabelle kehrt mit erhaltenen Filtern zu Apps zurück. Unvollständige Daten berücksichtigt nur unterstützte Zähler; unbekannter Swap bedeutet nicht verwendeten Swap.
+**Suche und Filter:** **/** sucht nach Name, Programm oder exakter PID; **f** wählt Benutzer und Speicherzustand (**unvollständige Daten** und unter Linux auch **mit Swap**). Filter lassen sich kombinieren. Eine App passt, wenn ein Prozess Suchbegriff oder Speicherzustand erfüllt; ihre Summe behält alle Mitglieder. Filter bleiben beim Wechsel zur Prozessansicht erhalten. Sie wirken vor Top 30; Diagramme und Übersicht beschreiben das gesamte System. **Enter** aus der Suche kehrt zur Tabelle zurück. **Esc** im Suchfeld stellt die vorige Suche und Auswahl wieder her. **Reset** löscht alle Filter. **Esc** in der Prozesstabelle kehrt mit erhaltenen Filtern zu Apps zurück. Unvollständige Daten berücksichtigt nur unterstützte Zähler; unbekannter Swap bedeutet nicht verwendeten Swap.
 
 **d** öffnet RAM-Details der Gruppe oder des Prozesses: anonymer/Datei/shmem-PSS, privat und geteilt clean/dirty, anonyme Seiten, LazyFree und THP. Nur Linux-Felder, sonst n/a. Die Zeilen überlappen sich und dürfen nicht alle addiert werden. Die Messung wird beim Öffnen fixiert; zum Aktualisieren schließen und neu öffnen. **Esc** oder **d** schließt die Details.
 
@@ -41,10 +41,15 @@ Die Kompaktansicht sortiert beim Start nach PSS unter Linux und nach USS unter W
 
 **g** Apps/Prozesse · **Enter** Prozesse der gewählten App · **Esc** zurück zu Apps
 
-**s** nach unterstütztem Zähler oder Name sortieren · **c** Diagramm · **a** alle/erste 30 · **m** Diagnose/Kompakt
+**s** nach unterstütztem Zähler oder Name sortieren · **c** Diagramm · **U** alle/erste 30 · **m** Diagnose/Kompakt
 
 Drücke in der vollständigen Diagnose **l**, um zwischen dem System-RAM-Balken, der USS-Aufteilung nach App und der reinen Zahlenansicht zu wechseln.
 
 **/** Suche · **f** Filter · **d** Details · **r** Bereiche · **p** Pause · **?** Hilfe · **q** beenden
+**A** Informationen · **T** / **F2** Designs · **F1** Hilfe · **Ctrl+K** Befehle
+
+**Informationen** · **V** Version kopieren · **U** umbertogiacobbi.biz · **M** VibeWare · **G** GitHub
+
+**Windows** · **L** Diagnosevorschau → **S** ZIP speichern → **E** E-Mail-Entwurf öffnen
 
 Diagramme zeigen die letzten 60 Messungen als Prozentwerte von 0–100. Leere Stellen bedeuten fehlende Daten. Das Intervall ist die Pause nach der Messung; die tatsächliche Dauer enthält zusätzlich den Scan.

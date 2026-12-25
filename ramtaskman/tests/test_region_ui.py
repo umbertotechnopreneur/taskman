@@ -74,6 +74,28 @@ class RegionMapTests(unittest.TestCase):
 
 
 class RegionUITests(unittest.IsolatedAsyncioTestCase):
+    async def test_cancel_search_after_click_restores_region_and_query(self):
+        app = RamTaskManager(live=False, region_reader=FakeReader())
+        async with app.run_test(size=(80, 24)) as pilot:
+            screen = await self.open_regions(app, pilot)
+            await pilot.press('slash')
+            field = screen.query_one('#region-search', Input)
+            field.value = '0x10001000'
+            await pilot.press('enter')
+            await pilot.pause()
+            selected = screen.selected
+            self.assertIsNotNone(selected)
+            await pilot.click('#region-search')
+            await pilot.pause()
+            field.value = 'absent'
+            await pilot.pause(.25)
+            self.assertIsNone(screen.selected)
+            await pilot.press('escape')
+            await pilot.pause(.25)
+            self.assertEqual(screen.focused.id, 'region-table')
+            self.assertEqual(field.value, '0x10001000')
+            self.assertEqual(screen.selected, selected)
+
     async def test_cjk_map_labels_fit_terminal_cells(self):
         app = RamTaskManager(live=False, region_reader=FakeReader(), language='zh')
         async with app.run_test(size=(160, 48)) as pilot:

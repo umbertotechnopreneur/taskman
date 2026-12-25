@@ -20,7 +20,7 @@ Il existe aussi un backend macOS expérimental. Nous n'avons pas de Mac, nous ne
 
 ## Démarrage
 
-Python 3.11+ et uv sont nécessaires. Linux exige /proc et smaps_rollup. Le premier lancement télécharge les dépendances verrouillées. L’environnement et le cache restent dans le projet.
+Python 3.11+ et uv sont nécessaires. Linux exige /proc et smaps_rollup. Sous Linux, le premier lancement télécharge les dépendances verrouillées. L’environnement et le cache restent dans le projet.
 
 ```bash
 git clone https://github.com/umbertotechnopreneur/taskman.git
@@ -28,9 +28,12 @@ cd taskman/ramtaskman
 ./run.sh
 ```
 
-Sous Windows, dans Windows Terminal et depuis le dossier du projet :
+Sous Windows, préparez une fois l’environnement depuis `ramtaskman` avec une version compatible de Python déjà installée. Pour les lancements suivants, utilisez `.\run.cmd`.
 
 ```powershell
+$env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
+$env:UV_PYTHON_DOWNLOADS = 'never'
+uv sync --locked --inexact --no-managed-python
 .\run.cmd
 ```
 
@@ -61,7 +64,7 @@ Lancez le tableau de bord avec `./run.sh --language fr` (Windows : `.\run.cmd --
 ./run.sh --ram-price 320 --ram-currency EUR --ram-months 36
 ```
 
-Saisissez le prix de toute la RAM : aucun tarif ni accès réseau automatique. La capacité par défaut est celle visible par le système ; utilisez `--ram-capacity-gib 32` pour un kit nominal de 32 Gio. Valeur = prix × octets attribuables / capacité. `--ram-months` répartit cette valeur matérielle sur le nombre de mois choisi : ce n’est ni une facture, ni une consommation énergétique, ni une moyenne mensuelle, ni une économie garantie. Linux utilise PSS ; Windows utilise USS, uniquement la mémoire privée résidente. Aucun remplacement par RSS. Les groupes incomplets restent n/a (`null` en JSON). N’additionnez pas les applications à leurs processus ni à la mémoire système. Les mesures sont séquentielles, non atomiques. JSON ajoute `ram_valuation` uniquement sur demande. F1 ouvre les informations et crédits ; Échap revient au suivi.
+Saisissez le prix de toute la RAM : aucun tarif ni accès réseau automatique. La capacité par défaut est celle visible par le système ; utilisez `--ram-capacity-gib 32` pour un kit nominal de 32 Gio. Valeur = prix × octets attribuables / capacité. `--ram-months` répartit cette valeur matérielle sur le nombre de mois choisi : ce n’est ni une facture, ni une consommation énergétique, ni une moyenne mensuelle, ni une économie garantie. Linux utilise PSS ; Windows utilise USS, uniquement la mémoire privée résidente. Aucun remplacement par RSS. Les groupes incomplets restent n/a (`null` en JSON). N’additionnez pas les applications à leurs processus ni à la mémoire système. Les mesures sont séquentielles, non atomiques. JSON ajoute `ram_valuation` uniquement sur demande. A ou F1 ouvre les informations et crédits ; Échap revient au suivi.
 
 ## Expérimental : interpréter les chiffres avec prudence
 

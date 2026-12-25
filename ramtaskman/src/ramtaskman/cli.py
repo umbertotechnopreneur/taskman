@@ -11,7 +11,8 @@ from collections.abc import Sequence
 from rich.console import Console
 from rich.text import Text
 
-from . import __version__
+from . import __version__, about
+from .error_reporting import install_crash_handlers, report as report_sentry
 from .collector import Collector
 from .i18n import LANGUAGES, translate
 from .messages import error_text, localize
@@ -126,6 +127,7 @@ def _parser(language: str) -> LocalizedArgumentParser:
     parser.add_argument('-h', '--help', action='help', help=tr('cli_help_help'))
     parser.add_argument('--version', action='version', version=__version__, help=tr('cli_help_version'))
     output = parser.add_mutually_exclusive_group()
+    output.add_argument('--about', action='store_true', help=tr('about_title'))
     output.add_argument('--once', action='store_true', help=tr('cli_help_once'))
     output.add_argument('--json', action='store_true', help=tr('cli_help_json'))
     output.add_argument('--open', metavar='FILE', help=tr('cli_help_open'))
@@ -168,11 +170,29 @@ def _print_sample(snap: Snapshot, language: str) -> None:
         console.print(Text(localize(note, language)))
 
 
+def _run_ui(app) -> int:
+    app.run()
+    # Textual retains handled UI exceptions instead of passing them to sys.excepthook.
+    error = getattr(app, '_exception', None)
+    if error is not None:
+        report_sentry(__version__, 'ui.unhandled', error, fatal=True)
+    return getattr(app, 'return_code', None) or 0
+
+
 def main() -> int:
+    install_crash_handlers(__version__)
     arguments = sys.argv[1:]
     language = _language_from_arguments(arguments)
     parser = _parser(language)
     args = parser.parse_args(arguments)
+    if args.about:
+        info = about.plain_text(language)
+        try:
+            print(info)
+        except UnicodeEncodeError:
+            # Legacy Windows pipes may not represent the selected language.
+            sys.stdout.buffer.write((info + '\n').encode('utf-8'))
+        return 0
     tr = parser.tr
     price = None
     if args.ram_price is not None:
@@ -207,8 +227,7 @@ def main() -> int:
                 print('ramtaskman: ' + tr('cli_invalid_capture', reason=reason), file=sys.stderr)
                 return 1
             from .replay import ReplayApp
-            ReplayApp(current, baseline, language=language).run()
-            return 0
+            return _run_ui(ReplayApp(current, baseline, language=language))
         collector = Collector(max_measurements=args.max_measurements,
                               selected_priority=args.selected_priority,
                               measurement_backoff=args.measurement_backoff)
@@ -228,9 +247,10 @@ def main() -> int:
                         console.print(Text(row.name + ': ' + value_text(row, snap, price)))
         else:
             from .app import RamTaskManager, welcome_marker
-            RamTaskManager(collector, args.interval, args.processes, slim=False,
-                           language=language, ram_price=price, welcome_path=welcome_marker()).run()
+            return _run_ui(RamTaskManager(collector, args.interval, args.processes, slim=False,
+                                          language=language, ram_price=price, welcome_path=welcome_marker()))
     except (RuntimeError, OSError, KeyError) as error:
+        report_sentry(__version__, 'cli.run', error)
         print('ramtaskman: ' + localize(error_text(error), language), file=sys.stderr)
         return 1
     return 0

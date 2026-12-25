@@ -26,10 +26,27 @@ The x64 packages include Python and the app's dependencies.
 
 For supported OS versions, signing and installation details, see the [package guide](packaging/PORTABLE.md).
 
-**From source**, install Python 3.11+ and uv, then clone this repository.
-From its root, run `.\run.cmd --language en` on Windows or
-`./run.sh --language en` on Linux. The first run downloads the pinned dependencies.
-Italian is the default. Use `--once` for one text report or `--json` for structured output. [Install uv](https://docs.astral.sh/uv/)
+**From source**, open the `ramtaskman` folder. The minimum Python version is 3.11.
+On Windows, use a compatible system Python and
+[uv](https://docs.astral.sh/uv/) to prepare the environment once, then repeat
+this step when the project or its locked dependencies change.
+
+```powershell
+$env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
+$env:UV_PYTHON_DOWNLOADS = 'never'
+uv sync --locked --inexact --no-managed-python
+```
+
+Start with `.\run.cmd --language en`. It runs the local source with the prepared
+`.venv` and never installs or synchronizes packages. To use a different environment,
+set `UV_PROJECT_ENVIRONMENT` before both setup and launch. On Linux use
+`./run.sh --language en` to prepare and run the app.
+Italian is the default. Use `--once` for one text report or `--json` for structured output.
+
+Run `ramtaskman --about --language en` for plain-text product information without sampling.
+`--version` prints only the version number.
+
+By default, RAM TaskMan attempts to send crash reports, sampling errors and certain command-line failures to Sentry. Reports contain the app version, error type, operation and method names, not process data or exception messages. Sentry receives the request and may see its source IP address. Set `VIBEWARE_ERROR_REPORTING=off` to disable reporting. [Sentry build configuration](docs/sentry-build.md).
 
 ## Explore memory
 
@@ -44,12 +61,24 @@ or USS on Windows by default.
 | Cycle the system RAM bar, app USS breakdown and numbers only | `l` in diagnostics |
 | See processes in the selected application | `Enter` |
 | Switch between applications and all processes | `g` |
+| Show all entries or the first 30 | `U` |
+| Pause or resume sampling | `P` |
+| Open contextual help | `F1` |
+| Find an action or edit common CLI preferences | `Ctrl+K` |
+| Open About | `A` |
+| Preview and choose a theme | `T` or `F2` |
 | Search by name, executable or PID | `/` |
 | Inspect memory details for a row | `d` |
 | Open a process's memory regions | `r` on a process |
 | Compare two region readings | In the region view, press `b` to mark Before. Make the change you want to observe, then press `c` to compare. |
 | Read the metric definitions | `?` |
 | Quit the monitor | `q` from the dashboard |
+
+Use `/` to search the dashboard or memory regions as you type. Press `Enter` to keep the filter and return to the results. Press `Esc` while editing to restore the previous search and selection when that row still exists. The region reader also restores the previous page.
+
+In `Ctrl+K`, search for a command, move with the arrow keys and press `Enter`. The available actions follow the current view. In **Shared CLI preferences**, press `Space` to toggle an option, `Enter` to apply changes, or `Esc` to discard them. Compact mode selects the slim dashboard. The `M` shortcut still switches layouts for this session.
+
+The common settings live beside `theme.txt` in `%APPDATA%/VibeWare/CLI` on Windows or `$XDG_CONFIG_HOME/VibeWare/CLI` on Linux (default `~/.config/VibeWare/CLI`). Each UTF-8 file contains one value. `emoji.txt`, `motion.txt` and `color.txt` accept `on` or `off`. `density.txt` accepts `normal` or `compact`. Missing files keep the app defaults. `NO_COLOR` takes precedence for the session. If the theme is invalid, press `T` and choose a valid theme in the affected scope.
 
 ![The built-in help screen opened with the question mark key on Windows](docs/images/help-windows.png)
 

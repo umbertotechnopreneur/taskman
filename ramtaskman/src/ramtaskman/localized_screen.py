@@ -3,13 +3,18 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from textual.binding import ActiveBinding
+from textual.binding import ActiveBinding, Binding
 from textual.screen import ModalScreen, Screen
 
 from .i18n import translate
 
+APPEARANCE_BINDINGS = (
+    Binding('a', 'app.about', 'About', show=False),
+    Binding('t,f2', 'app.themes', 'Themes', show=False),
+)
+
 _BINDING_MESSAGES = {
-    'about': 'about_title', 'quit': 'footer_quit', 'cycle_sort': 'footer_sort', 'sort': 'footer_sort',
+    'about': 'about_title', 'themes': 'theme_title', 'quit': 'footer_quit', 'cycle_sort': 'footer_sort', 'sort': 'footer_sort',
     'cycle_chart': 'footer_chart', 'toggle_all': 'footer_all_top',
     'toggle_group': 'footer_apps_pids', 'toggle_monitoring': 'footer_slim_full',
     'pause': 'footer_pause', 'help': 'footer_help', 'search': 'footer_search',
@@ -20,6 +25,7 @@ _BINDING_MESSAGES = {
     'compare': 'footer_compare', 'save_capture': 'save', 'open_capture': 'open',
     'previous_page': 'footer_previous_page', 'next_page': 'footer_next_page',
     'cancel': 'cancel', 'command_palette': 'footer_palette',
+    'commands': 'footer_palette', 'context_help': 'footer_help', 'copy_version': 'about_copy',
 }
 
 
@@ -50,3 +56,8 @@ class LocalizedScreen(_LocalizedBindings, Screen):
 
 class LocalizedModalScreen(_LocalizedBindings, ModalScreen):
     """Modal screen sharing its owning application's selected language."""
+
+    BINDINGS = [
+        Binding('f1', 'app.context_help', 'Help', show=False),
+        Binding('ctrl+k', 'app.commands', 'Commands', show=False, priority=True),
+    ]

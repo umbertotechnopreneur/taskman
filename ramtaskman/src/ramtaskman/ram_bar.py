@@ -45,6 +45,23 @@ def cell_widths(values: list[int], total: int, width: int) -> list[int]:
     return cells
 
 
+def append_bar_segment(result: Text, label: str, width: int, color: str, foreground: str) -> None:
+    label_cells = cell_len(label)
+    if width >= label_cells + 2:
+        padding = width - label_cells
+        caption = ' ' * (padding // 2) + label + ' ' * (padding - padding // 2)
+    else:
+        caption = ' ' * width
+    result.append(caption, style=f'{foreground} on {color}')
+
+
+def append_legend_entry(result: Text, label: str, value: int, color: str) -> None:
+    if result:
+        result.append('  ')
+    result.append('■ ', style=color)
+    result.append(f'{label} {size(value)}')
+
+
 class SystemRamBar:
     """Rich renderable uses the actual panel width, including after resize."""
     def __init__(self, memory: SystemMemory, language: str = 'it', *, show_segments: bool = True) -> None:
@@ -72,26 +89,17 @@ class SystemRamBar:
             result.append('n/a', style='yellow')
             return result
         for (spec, _), count in zip(parts, cells):
-            key, _, short, color, foreground = spec
-            short = translate(self.language, _LABEL_KEYS[key])
-            label_cells = cell_len(short)
-            if count >= label_cells + 2:
-                padding = count - label_cells
-                caption = ' ' * (padding // 2) + short + ' ' * (padding - padding // 2)
-            else:
-                caption = ' ' * count
-            result.append(caption, style=f'{foreground} on {color}')
+            key, _, _, color, foreground = spec
+            label = translate(self.language, _LABEL_KEYS[key])
+            append_bar_segment(result, label, count, color, foreground)
         return result
 
     def legend(self) -> Text:
         result = Text()
         for spec, value in self.parts():
-            key, label, _, color, _ = spec
+            key, _, _, color, _ = spec
             label = translate(self.language, _LABEL_KEYS[key])
-            if result:
-                result.append('  ')
-            result.append('■ ', style=color)
-            result.append(f'{label} {size(value)}')
+            append_legend_entry(result, label, value, color)
         return result
 
     def __rich_console__(self, console: Console, options: ConsoleOptions) -> RenderResult:

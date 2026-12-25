@@ -56,9 +56,11 @@ il calcolo termini e controlla che la vista resti chiusa, il risultato
 venga scartato e l’app continui a funzionare. La correzione riguarda solo
 il test. Con lo stesso ritardo, il test corretto è passato.
 
-Usare un ambiente Python Windows separato, ad esempio `.venv-windows`. La
-[procedura Windows](verifica-windows.md#prerequisites) imposta ambiente e cache
-nella cartella di progetto. Conservare le acquisizioni locali e usare dati
+Per Windows usare l’ambiente `.venv` nella cartella della singola applicazione,
+con una versione compatibile di Python già installata. In un checkout condiviso con Linux impostare un diverso
+`UV_PROJECT_ENVIRONMENT` prima sia della preparazione sia dell’avvio. La
+[procedura Windows](verifica-windows.md#prerequisites) descrive la configurazione.
+Conservare le acquisizioni locali e usare dati
 sintetici per materiali destinati alla condivisione.
 
 ## Evidenze e riferimenti

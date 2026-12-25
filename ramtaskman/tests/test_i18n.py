@@ -1,6 +1,7 @@
 import string
 import unittest
 
+from rich.text import Text
 from textual.widgets import DataTable, Input, Static
 
 from ramtaskman.app import MemoryDetailScreen, RamTaskManager
@@ -45,10 +46,12 @@ class TranslationUITests(unittest.IsolatedAsyncioTestCase):
                     app.apply(fixture())
                     await pilot.pause()
                     panel = app.query_one('#device', Static)
-                    self.assertEqual(panel.content.renderables[1].plain, translate(
-                        lang, 'dashboard_ram', used='6.00 GiB', total='16.00 GiB', available='10.00 GiB'))
+                    summary = translate(lang, 'dashboard_ram', used='6.00 GiB',
+                                        total='16.00 GiB', available='10.00 GiB')
+                    self.assertIn(summary, [item.plain for item in panel.content.renderables if isinstance(item, Text)])
                     await pilot.resize_terminal(80, 24)
                     await pilot.pause()
+                    self.assertIn(summary, [item.plain for item in panel.content.renderables if isinstance(item, Text)])
                     self.assertGreaterEqual(app.query_one('#procs', DataTable).size.height, 4)
                     await pilot.press('slash')
                     await pilot.pause()

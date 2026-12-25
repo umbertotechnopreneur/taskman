@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory)] [string] $Msi,
     [Parameter(Mandatory)] [string] $Version,
     [string] $PreviousMsi,
-    [string] $PreviousVersion
+    [string] $PreviousVersion,
+    [ValidatePattern('^[0-9a-fA-F]{64}$')] [string] $ExpectedExecutableSha256
 )
 
 $ErrorActionPreference = 'Stop'
@@ -47,7 +48,7 @@ function Assert-Path([int] $ExpectedCount) {
     }
 }
 
-function Assert-Installed([string] $ExpectedVersion) {
+function Assert-Installed([string] $ExpectedVersion, [string] $ExpectedSha256) {
     Assert-Path 1
     if (!(Test-Path -LiteralPath $shortcut -PathType Leaf)) {
         throw 'Missing user Start menu shortcut.'
@@ -58,6 +59,9 @@ function Assert-Installed([string] $ExpectedVersion) {
     $resolved = (Get-Command ramtaskman.exe -CommandType Application).Source
     if ($resolved -ine $executable) {
         throw "PATH resolved Ram Taskman to $resolved"
+    }
+    if ($ExpectedSha256 -and (Get-FileHash -LiteralPath $resolved -Algorithm SHA256).Hash -ine $ExpectedSha256) {
+        throw 'Installed executable does not match the verified portable executable.'
     }
     $actualVersion = & ramtaskman.exe --version
     if ($LASTEXITCODE -ne 0 -or $actualVersion -ne $ExpectedVersion) {
@@ -86,7 +90,7 @@ $installedPackage = $null
 try {
     Invoke-Installer '/i' $msi
     $installedPackage = $msi
-    Assert-Installed $Version
+    Assert-Installed $Version $ExpectedExecutableSha256
     Invoke-Installer '/x' $installedPackage
     $installedPackage = $null
     Assert-Removed
@@ -98,7 +102,7 @@ try {
         Assert-Installed $PreviousVersion
         Invoke-Installer '/i' $msi
         $installedPackage = $msi
-        Assert-Installed $Version
+        Assert-Installed $Version $ExpectedExecutableSha256
         $oldVersion = Get-ItemProperty -Path $uninstallKeys -ErrorAction SilentlyContinue |
             Where-Object { $_.DisplayName -eq "Ram Taskman $PreviousVersion (per-user)" }
         if ($oldVersion) { throw "The old version $PreviousVersion is still registered." }

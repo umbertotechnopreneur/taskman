@@ -20,7 +20,7 @@ Es gibt auch ein experimentelles macOS-Backend. Da wir keinen Mac haben, haben w
 
 ## Starten
 
-Benötigt werden Python 3.11+ und uv. Linux benötigt /proc und smaps_rollup. Beim ersten Start werden die festgelegten Abhängigkeiten über das Netzwerk installiert. Umgebung und Cache bleiben im Projektordner.
+Benötigt werden Python 3.11+ und uv. Linux benötigt /proc und smaps_rollup. Unter Linux werden beim ersten Start die festgelegten Abhängigkeiten über das Netzwerk installiert. Umgebung und Cache bleiben im Projektordner.
 
 ```bash
 git clone https://github.com/umbertotechnopreneur/taskman.git
@@ -28,9 +28,12 @@ cd taskman/ramtaskman
 ./run.sh
 ```
 
-Unter Windows im Projektordner mit Windows Terminal:
+Unter Windows im Ordner `ramtaskman` die Umgebung einmal mit einer bereits installierten, kompatiblen Python-Version vorbereiten. Für spätere Starts genügt `.\run.cmd`.
 
 ```powershell
+$env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
+$env:UV_PYTHON_DOWNLOADS = 'never'
+uv sync --locked --inexact --no-managed-python
 .\run.cmd
 ```
 
@@ -61,7 +64,7 @@ Die Übersicht startet mit `./run.sh --language de` (Windows: `.\run.cmd --langu
 ./run.sh --ram-price 320 --ram-currency EUR --ram-months 36
 ```
 
-Gib den Preis des gesamten RAM selbst ein; es gibt keine Preisabfrage oder Netzwerkanfrage. Standardmäßig gilt die vom Betriebssystem sichtbare Kapazität; `--ram-capacity-gib 32` steht für ein Kit mit nominell 32 GiB. Wert = Preis × zuordenbare Bytes / Kapazität. `--ram-months` verteilt diesen Hardwarewert auf die gewählten Monate: keine Rechnung, kein Energieverbrauch, kein Monatsdurchschnitt und keine garantierte Ersparnis. Linux verwendet PSS, Windows USS, also nur privaten residenten Speicher. Kein Ersatz durch RSS. Unvollständige Gruppen bleiben n/a (`null` in JSON). Anwendungen nicht mit ihren Prozessen oder dem Systemspeicher addieren. Die Messungen erfolgen nacheinander, nicht atomar. JSON enthält `ram_valuation` nur auf Anforderung. F1 öffnet Informationen und Danksagungen; Esc kehrt zur Überwachung zurück.
+Gib den Preis des gesamten RAM selbst ein; es gibt keine Preisabfrage oder Netzwerkanfrage. Standardmäßig gilt die vom Betriebssystem sichtbare Kapazität; `--ram-capacity-gib 32` steht für ein Kit mit nominell 32 GiB. Wert = Preis × zuordenbare Bytes / Kapazität. `--ram-months` verteilt diesen Hardwarewert auf die gewählten Monate: keine Rechnung, kein Energieverbrauch, kein Monatsdurchschnitt und keine garantierte Ersparnis. Linux verwendet PSS, Windows USS, also nur privaten residenten Speicher. Kein Ersatz durch RSS. Unvollständige Gruppen bleiben n/a (`null` in JSON). Anwendungen nicht mit ihren Prozessen oder dem Systemspeicher addieren. Die Messungen erfolgen nacheinander, nicht atomar. JSON enthält `ram_valuation` nur auf Anforderung. A oder F1 öffnet Informationen und Danksagungen; Esc kehrt zur Überwachung zurück.
 
 ## Experimentell: Messwerte sorgfältig interpretieren
 

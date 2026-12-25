@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import asyncio
 import os
+import webbrowser
 from collections import deque
+from collections.abc import Sequence
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
@@ -12,18 +14,23 @@ from rich.cells import cell_len
 from rich.console import Group
 from rich.table import Table
 from rich.text import Text
-from textual import work
+from textual import events, on, work
 from textual.app import App, ComposeResult
 from textual.binding import ActiveBinding, Binding
-from textual.containers import Horizontal, Vertical, VerticalScroll
-from textual.widgets import Button, DataTable, Footer, Input, Markdown, Select, Static
+from textual.containers import Center, Horizontal, Vertical, VerticalScroll
+from textual.widgets import Button, DataTable, Footer, Input, Markdown, Rule, Select, Static
 from textual.worker import get_current_worker
 
+from . import __version__, about
 from .collector import Collector
+from .cli_theme import BrandMark, FramedHeading, ThemeScreen, register_palettes
+from .commands import Command, Commands, TerminalControls
 from . import support_diagnostics
+from .error_reporting import report_async
 from .valuation import RamPrice, value_text
 from .models import ApplicationMemory, ProcessMemory, Snapshot, SystemMemory
 from .filters import RowFilter, owner_options
+from .dashboard_table import MEMORY_SORTS, MemoryRow, TableColumn, rank_rows, row_metric, table_cells
 from .detail import breakdown_summary, detail_content
 from .report import size
 from .ram_bar import SystemRamBar
@@ -31,7 +38,7 @@ from .application_bar import application_uss_bar
 from .region_screen import RegionScreen
 from .widgets import spark
 from .i18n import LANGUAGES, load_help, translate
-from .localized_screen import LocalizedModalScreen, LocalizedScreen
+from .localized_screen import APPEARANCE_BINDINGS, LocalizedModalScreen, LocalizedScreen
 from .messages import error_text, localize, message
 
 
@@ -52,7 +59,7 @@ def welcome_marker() -> Path | None:
 
 class WelcomeScreen(LocalizedModalScreen):
     AUTO_FOCUS = '#welcome-close'
-    BINDINGS = [Binding('enter,escape', 'close', 'Close', show=False)]
+    BINDINGS = [Binding('enter,escape', 'close', 'Close', show=False), *APPEARANCE_BINDINGS]
     DEFAULT_CSS = """
     WelcomeScreen { align: center middle; }
     WelcomeScreen > Vertical {
@@ -93,58 +100,165 @@ class WelcomeScreen(LocalizedModalScreen):
 
 
 class HelpScreen(LocalizedModalScreen):
-    BINDINGS = [Binding('escape,q,question_mark', 'app.pop_screen', 'Close')]
+    BINDINGS = [Binding('escape,q,question_mark', 'app.pop_screen', 'Close'), *APPEARANCE_BINDINGS]
     DEFAULT_CSS = """
     HelpScreen { align: center middle; }
-    HelpScreen > VerticalScroll { width: 140; max-width: 95%; height: 85%; border: thick $accent; background: $surface; padding: 1 2; }
+    HelpScreen > VerticalScroll { width: 96; max-width: 95%; height: 90%; border: round $accent; background: $surface; padding: 0 1; }
     """
 
     def compose(self) -> ComposeResult:
+        tr = self.app.tr
+        shortcuts = Table.grid(expand=True, padding=(0, 1))
+        shortcuts.add_column(style='bold', no_wrap=True)
+        shortcuts.add_column(ratio=1)
+        navigation = 'footer_view_regions' if self.app.process_view else 'footer_view_processes'
+        for key, description in (
+            (tr('welcome_enter'), navigation), ('Esc', 'footer_back'), ('/', 'footer_search'),
+            ('p', 'footer_resume' if self.app.paused else 'footer_pause'),
+            ('m', 'footer_diagnostics' if self.app.monitoring else 'footer_compact'),
+            ('s', 'footer_sort'), ('f', 'footer_filter'), ('d', 'footer_detail'),
+            ('g', 'footer_apps_pids'), ('U', 'footer_all_top'), ('c', 'footer_chart'),
+            ('l', 'footer_memory_bars_' + self.app.next_memory_bars), ('A', 'about_title'),
+            ('Ctrl+K', 'footer_palette'), ('F1', 'footer_help'),
+            ('T / F2', 'theme_title'), ('q', 'footer_quit'),
+        ):
+            shortcuts.add_row(Text(f'[{key}]'), Text(tr(description)))
         with VerticalScroll():
-            yield Markdown(load_help(getattr(self.app, 'language', 'it')))
+            yield FramedHeading(tr('help_shortcuts'))
+            yield Static(shortcuts, markup=False)
+            yield Markdown(load_help(self.app.language))
 
 
 class AboutScreen(LocalizedModalScreen):
-    BINDINGS = [Binding('escape,q,f1', 'app.pop_screen', 'Close')]
+    AUTO_FOCUS = '#about-body'
+    BINDINGS = [
+        Binding('escape,q,a', 'app.pop_screen', 'Close', priority=True),
+        Binding('enter', 'app.pop_screen', 'Close', show=False),
+        Binding('m', "open_link('manifesto')", show=False),
+        Binding('g', "open_link('source')", show=False),
+        Binding('u', "open_link('website')", show=False),
+        Binding('v', 'copy_version', 'Copy version', show=False),
+        Binding('l', "support('preview')", show=False),
+        Binding('s', "support('save')", show=False),
+        Binding('e', "support('draft')", show=False),
+        Binding('t,f2', 'app.themes', 'Themes', show=False),
+    ]
     DEFAULT_CSS = """
     AboutScreen { align: center middle; }
-    AboutScreen > VerticalScroll { width: 86; max-width: 95%; height: 85%; border: round $accent; background: $surface; padding: 1 2; }
+    AboutScreen > Vertical {
+        width: 94; max-width: 94%; height: 23; max-height: 96%;
+        border: round $accent; background: $surface; padding: 0 2;
+    }
+    AboutScreen VerticalScroll { height: 1fr; }
+    AboutScreen Static { height: auto; }
+    AboutScreen FramedHeading { height: 1; }
+    AboutScreen .about-line { text-align: center; }
+    AboutScreen .about-muted { color: $text-muted; }
+    AboutScreen .about-keys { color: $accent; text-align: center; }
+    AboutScreen #about-rule { height: 1; margin: 0; color: $accent; }
+    AboutScreen #about-close { text-align: center; height: auto; }
+    AboutScreen Button { width: auto; margin: 0 1; }
+    AboutScreen Center { height: auto; }
+    AboutScreen .hidden { display: none; }
+    AboutScreen #support-status { text-align: left; }
     """
+    LINKS = about.LINKS
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._snapshot: support_diagnostics.Preview | None = None
+        self._archive: Path | None = None
 
     def compose(self) -> ComposeResult:
-        from . import __version__
-        with VerticalScroll():
-            yield Static("┌─────────┐\n│ ▄▄▄▄▄▄▄ │\n│ V W   ▣ │\n│ ▄▄▄▄▄▄▄ │\n└─────────┘  VibeWare", markup=False)
-            yield Markdown(f"# Ram Taskman {__version__}\n\n" + self.app.tr('about_body'))
-            if os.name == 'nt':
-                yield Button(self.app.tr('support_email'), id='email-diagnostics')
-                yield Static('', id='support-status', markup=False)
-            yield Button(self.app.tr('footer_close'), id='close-about')
+        tr = self.app.tr
+        with Vertical():
+            yield FramedHeading(tr('about_title'))
+            with VerticalScroll(id='about-body'):
+                yield BrandMark('RAM TaskMan', product=True, centered=True)
+                yield Static(Text(about.IDENTITY, style='bold'), id='version', classes='about-line')
+                yield Static('[V] ' + tr('about_copy'), classes='about-keys', markup=False)
+                yield Static(tr('about_purpose'), classes='about-line', markup=False)
+                yield Static(about.AUTHOR, classes='about-line', markup=False)
+                yield Static('[U] umbertogiacobbi.biz', classes='about-keys', markup=False)
+                yield Static(tr('about_family') + '    [M] ' + tr('about_manifesto'),
+                             classes='about-keys', markup=False)
+                yield Static('[G] ' + tr('about_source'), classes='about-keys', markup=False)
+                yield Static(about.TECHNOLOGY, classes='about-line about-muted')
+                yield Static(tr('about_provenance'), classes='about-line about-muted', markup=False)
+                if os.name == 'nt':
+                    with Center():
+                        yield Button('L · ' + tr('support_preview'), id='preview', compact=True)
+                    yield Static('', id='support-status', classes='hidden', markup=False)
+                    with Center():
+                        yield Button('S · ' + tr('support_save'), id='save', classes='hidden', compact=True)
+                        yield Button('E · ' + tr('support_email'), id='draft', classes='hidden', compact=True)
+            yield Rule(id='about-rule')
+            yield Static('[Esc] ' + tr('footer_close'), id='about-close', markup=False)
+
+    def on_resize(self) -> None:
+        if self.is_mounted:
+            mark = self.query_one(BrandMark)
+            mark.display = self.size.width >= 78 and self.size.height >= 22
+            mark.render_brand(self.app.current_theme)
+
+    def action_copy_version(self) -> None:
+        # The terminal may silently ignore OSC 52. Always show the plain value too.
+        try:
+            self.app.copy_to_clipboard(__version__)
+        except OSError:
+            self.notify(self.app.tr('about_copy') + ' · ' + __version__, severity='warning')
+        else:
+            self.notify(about.IDENTITY)
+
+    def action_open_link(self, name: str) -> None:
+        try:
+            if webbrowser.open(self.LINKS[name]):
+                return
+        except (OSError, webbrowser.Error):
+            pass
+        self.notify(self.LINKS[name], severity='warning')
 
     async def on_button_pressed(self, event: Button.Pressed) -> None:
-        if event.button.id == 'close-about':
-            self.app.pop_screen()
-        elif event.button.id == 'email-diagnostics':
-            await self._email_diagnostics(event.button)
+        await self.action_support(event.button.id)
 
-    async def _email_diagnostics(self, button: Button) -> None:
+    async def action_support(self, step: str) -> None:
+        if os.name != 'nt' or not self.query_one('#' + step, Button).display:
+            return
+        tr = self.app.tr
         status = self.query_one('#support-status', Static)
-        button.disabled = True
-        status.update(self.app.tr('support_preparing'))
-        archive = None
+        save = self.query_one('#save', Button)
+        draft = self.query_one('#draft', Button)
         try:
-            archive = await asyncio.to_thread(support_diagnostics.create_archive)
-            result = await asyncio.to_thread(support_diagnostics.open_email_draft, archive)
-            status.update(self.app.tr(result, path=str(archive)))
+            if step == 'preview':
+                self._archive = None
+                self._snapshot = None
+                save.display = draft.display = False
+                status.display = True
+                self._snapshot = await asyncio.to_thread(support_diagnostics.preview)
+                save.display = bool(self._snapshot.count)
+                summary = tr('support_fields', count=self._snapshot.count)
+                if self._snapshot.count:
+                    summary += '\n\n' + tr('support_sample') + '\n' + self._snapshot.sample()
+                status.update(summary)
+            elif step == 'save' and self._snapshot is not None:
+                status.update(tr('support_preparing'))
+                self._archive = await asyncio.to_thread(support_diagnostics.create_archive, self._snapshot)
+                self._snapshot = None
+                save.display = False
+                draft.display = True
+                status.update(tr('support_saved', path=str(self._archive)) + '\n' + support_diagnostics.SUPPORT)
+            elif step == 'draft' and self._archive is not None:
+                result = await asyncio.to_thread(support_diagnostics.open_email_draft, self._archive)
+                status.update(tr(result, path=str(self._archive)))
         except (OSError, KeyError):
-            key = 'support_no_mail' if archive else 'support_failed'
-            status.update(self.app.tr(key, path=str(archive or '')))
-        finally:
-            button.disabled = False
+            key = 'support_no_mail' if self._archive else 'support_failed'
+            status.update(tr(key, path=str(self._archive or '')))
+        body = self.query_one('#about-body', VerticalScroll)
+        self.call_after_refresh(body.scroll_end, animate=False)
 
 
 class MemoryDetailScreen(LocalizedModalScreen):
-    BINDINGS = [Binding('escape,d,q', 'app.pop_screen', 'Close')]
+    BINDINGS = [Binding('escape,d,q', 'app.pop_screen', 'Close'), *APPEARANCE_BINDINGS]
     DEFAULT_CSS = """
     MemoryDetailScreen { align: center middle; }
     MemoryDetailScreen > VerticalScroll { width: 140; max-width: 95%; height: 85%; border: round $secondary; background: $surface; padding: 1 2; }
@@ -168,50 +282,78 @@ class DashboardScreen(LocalizedScreen):
         bindings = super().active_bindings
         focused = self.focused
         in_filters = focused is not None and any(widget.id == 'filters' for widget in focused.ancestors)
-        visible = {'help', 'search', 'toggle_monitoring', 'quit', 'pause'}
-        if not app.monitoring:
-            visible.add('cycle_memory_bars')
-            if self.size.width >= 120:
-                visible.update(('cycle_sort', 'cycle_chart', 'toggle_all', 'toggle_group', 'filters', 'detail'))
         if in_filters:
-            visible = {'back', 'submit'}
+            priorities = ('submit', 'back', 'help', 'commands', 'themes')
         else:
-            if app.process_view or app.filters_open:
-                visible.add('back')
+            priorities = []
             if isinstance(focused, DataTable) and app.selected_key is not None:
-                visible.add('select_cursor')
+                priorities.append('select_cursor')
+            if app.process_view or app.filters_open:
+                priorities.append('back')
+            priorities.extend(('help', 'quit', 'commands', 'pause'))
+            if not app.monitoring:
+                priorities.append('cycle_memory_bars')
+            priorities += ['about', 'themes', 'search', 'toggle_monitoring']
+            if not app.monitoring:
+                priorities.append('cycle_chart')
+            priorities += ['cycle_sort', 'filters', 'detail', 'toggle_group', 'toggle_all']
         labels = {
             'select_cursor': 'footer_view_regions' if app.process_view else 'footer_view_processes',
             'submit': 'footer_view_results',
-            'back': 'footer_clear_filters' if in_filters or not app.process_view else 'footer_apps',
+            'back': ('cancel' if in_filters and app._search_origin is not None else
+                     'footer_clear_filters' if in_filters or not app.process_view else 'footer_apps'),
             'toggle_monitoring': 'footer_compact' if not app.monitoring else 'footer_diagnostics',
             'cycle_memory_bars': f'footer_memory_bars_{app.next_memory_bars}',
             'pause': 'footer_resume' if app.paused else 'footer_pause',
+            'themes': 'theme_title',
         }
+        by_action = {}
         for key, active in bindings.items():
             action = active.binding.action.rsplit('.', 1)[-1]
             description = app.tr(labels[action]) if action in labels else active.binding.description
-            show = action in visible and (active.binding.show or action in {'select_cursor', 'back', 'submit'})
-            binding = replace(active.binding, show=show, description=description)
+            binding = replace(active.binding, show=False, description=description)
             bindings[key] = active._replace(binding=binding)
-        return bindings
+            by_action.setdefault(action, key)
+        if in_filters:
+            by_action.update((action, key) for action, key in (('help', 'f1'), ('themes', 'f2'))
+                             if key in bindings)
+
+        if 'q' in bindings:
+            by_action['quit'] = 'q'
+        visible = {}
+        remaining = self.size.width
+        for action in priorities:
+            key = by_action.get(action)
+            if key is None:
+                continue
+            active = bindings[key]
+            binding = active.binding
+            # A compact Textual Footer adds one space before the label and one after it.
+            width = cell_len(app.get_key_display(binding)) + cell_len(binding.description) + 2
+            if width <= remaining:
+                visible[key] = active._replace(binding=replace(binding, show=True))
+                remaining -= width
+        return {**visible, **{key: active for key, active in bindings.items() if key not in visible}}
 
 
-class RamTaskManager(App):
+class RamTaskManager(TerminalControls, App):
     TITLE = 'ramtaskman'
     CSS_PATH = 'app.tcss'
     BINDINGS = [
-        Binding('question_mark', 'help', 'Help'), Binding('slash', 'search', 'Search'),
+        Binding('f1', 'help', 'Help', key_display='F1'), Binding('question_mark', 'help', 'Help', show=False),
+        Binding('slash', 'search', 'Search'),
+        Binding('ctrl+k', 'commands', 'Commands', key_display='Ctrl+K', priority=True),
         Binding('m', 'toggle_monitoring', 'Diagnostics'),
         Binding('escape', 'back', 'Back', show=False),
-        Binding('p', 'pause', 'Pause'), Binding('q', 'quit', 'Quit'),
-        Binding('f1', 'about', 'About'),
+        Binding('p', 'pause', 'Pause', key_display='P'), Binding('q', 'quit', 'Quit', key_display='Q'),
+        Binding('a', 'about', 'About', key_display='A'), Binding('t', 'themes', 'Themes', key_display='T'),
+        Binding('f2', 'themes', 'Themes', key_display='F2', show=False),
         Binding('s', 'cycle_sort', 'Sort'),
-        Binding('c', 'cycle_chart', 'Chart'), Binding('a', 'toggle_all', 'All/Top'),
+        Binding('c', 'cycle_chart', 'Chart'), Binding('u', 'toggle_all', 'All/Top'),
         Binding('g', 'toggle_group', 'Apps/PIDs'), Binding('f', 'filters', 'Filter'),
         Binding('d', 'detail', 'Detail'), Binding('r', 'regions', 'Regions'),
     ]
-    SORTS = ('pss', 'uss', 'rss', 'swap', 'swap_pss', 'name')
+    SORTS = (*MEMORY_SORTS, 'name')
     MEMORY_BAR_MODES = ('system', 'apps', 'hidden')
     CHART_COLORS = {
         'RAM': '#60a5fa', 'PSS visible': '#4ade80', 'USS visible': '#a78bfa',
@@ -246,7 +388,8 @@ class RamTaskManager(App):
         self.monitoring = slim
         self.memory_bars = self.MEMORY_BAR_MODES[0]
         self.selected_key: str | None = None
-        self.rows: dict[str, ProcessMemory | ApplicationMemory] = {}
+        self._search_origin: tuple[str, str | None, bool, float] | None = None
+        self.rows: dict[str, MemoryRow] = {}
         self.histories = {name: deque(maxlen=60) for name in self.CHARTS}
         self.row_filter = RowFilter()
         self.filters_open = False
@@ -254,11 +397,14 @@ class RamTaskManager(App):
         self._memory_options: tuple[str, ...] = ('all', 'swap', 'partial')
         self._updating_filters = False
         self._row_generation = 0
-        self._columns: tuple[tuple[str, str, int | None], ...] = ()
+        self._columns: tuple[TableColumn, ...] = ()
         self._cells: dict[str, tuple[str | Text, ...]] = {}
 
     def action_about(self) -> None:
         self.push_screen(AboutScreen())
+
+    def action_themes(self) -> None:
+        self.push_screen(ThemeScreen(self.default_theme))
 
     def tr(self, key: str, **values: object) -> str:
         return translate(self.language, key, **values)
@@ -267,6 +413,8 @@ class RamTaskManager(App):
         return DashboardScreen(id='_default')
 
     def compose(self) -> ComposeResult:
+        yield BrandMark('RAM TaskMan', id='brand', product=True, credit=self.tr('about_by'))
+        yield Static('', id='coverage', markup=False)
         with VerticalScroll(id='dashboard'):
             yield Static(self.tr('sampling_ram'), id='device')
             yield Static(self.tr('sampling_system'), id='system')
@@ -294,6 +442,8 @@ class RamTaskManager(App):
         yield Footer(compact=True, show_command_palette=False)
 
     def on_mount(self) -> None:
+        self.default_theme = register_palettes(self)
+        self.init_preferences()
         table = self.query_one('#procs', DataTable)
         table.focus()
         self._refresh_layout()
@@ -335,6 +485,7 @@ class RamTaskManager(App):
                         error_type = type(error).__name__
                         if error_type != last_error_type:
                             support_diagnostics.record('Memory sampling failed.', error_type)
+                            report_async(__version__, 'sampling.failed', error)
                             last_error_type = error_type
                         reason = message('error_with_type', type=type(error).__name__, reason=error_text(error))
                         self.call_from_thread(self.show_error, reason)
@@ -362,7 +513,8 @@ class RamTaskManager(App):
         inspector.border_title = self.tr('inspector')
         for history in self.histories.values():
             history.append(None)
-        error = self.tr('sample_error', reason=localize(reason, self.language))
+        error = self.tr('sample_error', reason=localize(reason, self.language)) + ' ' + self.tr('sample_retry')
+        self.query_one('#coverage', Static).update(Text(error, style='yellow'))
         for widget in ('device', 'system', 'charts', 'inspector', 'filter-status'):
             self.query_one(f'#{widget}', Static).update(Text(error, style='yellow'))
         self.screen_stack[0].refresh_bindings()
@@ -434,20 +586,21 @@ class RamTaskManager(App):
         if self.paused:
             stamp += ' · ' + self.tr('paused')
 
+        metric = self.primary_metric()
+        measured = snapshot.coverage(metric)
+        coverage = self.tr('dashboard_coverage', metric=metric.upper(), measured=measured,
+                           total=len(snapshot.processes)) + ' · ' + stamp
+        if not snapshot.enumeration_complete:
+            coverage += ' · ' + self.tr('identity_incomplete')
+        partial = not snapshot.enumeration_complete or measured < len(snapshot.processes)
+        coverage_text = Text(coverage, style='yellow' if partial else '')
+        self.query_one('#coverage', Static).update(coverage_text)
         if self.monitoring:
-            title = Text('RAM TaskMan', style='bold')
             summary = self.tr('dashboard_ram', used=size(memory.used), total=size(memory.total),
                               available=size(memory.available))
             bar = SystemRamBar(memory, self.language, show_segments=False)
-            panel.update(Group(title, Text(summary, style='bold'), bar))
-            metric = self.primary_metric()
-            measured = snapshot.coverage(metric)
-            status = self.tr('dashboard_coverage', metric=metric.upper(), measured=measured,
-                             total=len(snapshot.processes)) + ' · ' + stamp
-            if not snapshot.enumeration_complete:
-                status += ' · ' + self.tr('identity_incomplete')
-            partial = not snapshot.enumeration_complete or measured < len(snapshot.processes)
-            system.update(Text(status, style='yellow' if partial else 'grey70'))
+            panel.update(Group(Text(summary, style='bold'), bar))
+            system.update(coverage_text)
             self.render_charts()
             return
 
@@ -540,10 +693,6 @@ class RamTaskManager(App):
         self.query_one('#chart-note', Static).update(
             self.tr('chart_note', interval=f'{self.interval:g}'))
 
-    @staticmethod
-    def metric(row: ProcessMemory | ApplicationMemory, metric: str) -> int | None:
-        return row.total(metric) if isinstance(row, ApplicationMemory) else getattr(row, metric)
-
     def supported_sorts(self) -> tuple[str, ...]:
         unsupported = self.snap.unsupported if self.snap else {}
         return tuple(name for name in self.SORTS if name not in unsupported)
@@ -552,7 +701,7 @@ class RamTaskManager(App):
         metric = self.SORTS[self.sort_idx]
         return self.supported_sorts()[0] if metric == 'name' else metric
 
-    def table_columns(self, primary: str, sort: str) -> tuple[tuple[str, str, int | None], ...]:
+    def table_columns(self, primary: str, sort: str) -> tuple[TableColumn, ...]:
         name = self.tr('process' if self.process_view else 'application')
         name += ' ↑' if sort == 'name' else ''
         primary_label = self.tr('ram_' + primary) if primary in ('pss', 'uss') else primary.upper()
@@ -560,12 +709,16 @@ class RamTaskManager(App):
         count_label = 'PID' if self.process_view else self.tr('processes')
         count_width = max(8, cell_len(count_label))
         metric_width = max(12, cell_len(primary_label))
-        name_width = max(8, min(30, self.size.width - metric_width - count_width - 9))
+        price_label = self.tr('ram_monthly' if self.ram_price.months else 'ram_value') if self.ram_price else ''
+        price_width = max(12, cell_len(price_label)) if price_label else 0
+        room = self.size.width - metric_width - count_width - 9
+        show_price = bool(price_width)
+        name_width = max(8, min(30, room - (price_width + 2 if show_price else 0)))
         columns = [('app', name, name_width), (primary, primary_label, metric_width),
                    ('pid', count_label, count_width)]
-        if self.ram_price:
-            columns.append(('ram_value', self.tr('ram_monthly' if self.ram_price.months else 'ram_value'), None))
-        if not self.monitoring:
+        if show_price:
+            columns.append(('ram_value', price_label, None))
+        if not self.monitoring and self.size.width >= 96:
             columns.append(('user', self.tr('user'), None))
             columns.extend((key, key.upper(), None) for key in self.supported_sorts()[:-1] if key != primary)
             if 'pss' in self.supported_sorts():
@@ -573,78 +726,30 @@ class RamTaskManager(App):
             columns.extend((('readings', self.tr('readings_col'), None), ('inside', self.tr('inside'), None)))
         return tuple(columns)
 
-    def table_cells(self, row: ProcessMemory | ApplicationMemory,
-                    columns: tuple[tuple[str, str, int | None], ...]) -> tuple[str | Text, ...]:
-        grouped = isinstance(row, ApplicationMemory)
-        processes = row.processes if grouped else [row]
-        values = []
-        for key, _, width in columns:
-            if key == 'app':
-                label = Text(row.name)
-                label.truncate(width, overflow='ellipsis')
-                value = label
-            elif key == 'pid':
-                value = str(len(processes) if grouped else row.pid).rjust(width)
-            elif key in self.SORTS[:-1]:
-                value = size(self.metric(row, key))
-                if width is not None:
-                    value = value.rjust(width)
-            elif key == 'ram_value':
-                value = value_text(row, self.snap, self.ram_price)
-            elif key == 'user':
-                value = Text(str(row.uid) if row.uid is not None else (row.user or 'n/a'))
-            elif key == 'pss_pct':
-                pss = self.metric(row, 'pss')
-                total = self.snap.system.total
-                value = f'{100 * pss / total:.1f}' if pss is not None and total else 'n/a'
-            elif key == 'readings':
-                metrics = self.supported_sorts()[:-1]
-                value = ' '.join(f'{name.upper()} {sum(getattr(p, name) is not None for p in processes)}/{len(processes)}'
-                                 for name in ('pss', 'uss') if name in metrics)
-            else:
-                if grouped:
-                    info = self.tr('group_' + row.grouping)
-                    if not row.membership_complete:
-                        info += ' · ' + self.tr('group_incomplete')
-                else:
-                    source = 'smaps_rollup' if self.snap.platform == 'linux' else 'psutil: RSS / USS'
-                    info = localize(row.reason, self.language) if row.reason else source
-                value = Text(info)
-            values.append(value)
-        return tuple(values)
-
     def render_table(self) -> None:
         if not self.snap:
             return
-        rows = self._applications
+        candidates: Sequence[MemoryRow] = self._applications
         if self.process_view:
-            rows = ([p for a in rows if a.key == self.app_filter for p in a.processes]
-                    if self.app_filter else self.snap.processes)
-        total = len(rows)
-        rows = [row for row in rows if self.row_filter.matches(row, self.snap.unsupported)]
-        matching = len(rows)
+            candidates = ([p for a in self._applications if a.key == self.app_filter for p in a.processes]
+                          if self.app_filter else self.snap.processes)
         metric = self.SORTS[self.sort_idx]
-        sizes = {row.key: self.metric(row, metric) for row in rows} if metric != 'name' else {}
-        ranking_missing = bool(sizes) and all(amount is None for amount in sizes.values())
-        if metric == 'name' or ranking_missing:
-            rows.sort(key=lambda row: (row.name.lower(), row.key))
-        else:
-            def by_memory(row: ProcessMemory | ApplicationMemory) -> tuple[bool, int, str]:
-                measured_bytes = sizes[row.key]
-                if measured_bytes is None:
-                    return True, 0, row.key
-                return False, -measured_bytes, row.key
-
-            rows.sort(key=by_memory)
-        if not self.show_all and not ranking_missing:
-            rows = rows[:30]
+        ranked = rank_rows(candidates, self.snap.unsupported, self.row_filter,
+                           metric=metric, show_all=self.show_all)
+        rows = ranked.rows
+        total, matching, ranking_missing = ranked.total, ranked.matching, ranked.ranking_missing
         previous_keys = tuple(self.rows)
         self.rows = {r.key: r for r in rows}
         selected = self.selected_key
         table = self.query_one('#procs', DataTable)
         sort = 'name' if ranking_missing else metric
         columns = self.table_columns(self.primary_metric(), sort)
-        cells = {key: self.table_cells(row, columns) for key, row in self.rows.items()}
+        metrics = self.supported_sorts()[:-1]
+        cells = {
+            key: table_cells(row, columns, self.snap, supported_metrics=metrics,
+                             ram_price=self.ram_price, language=self.language)
+            for key, row in self.rows.items()
+        }
         if columns != self._columns or tuple(self.rows) != previous_keys:
             columns_changed = columns != self._columns
             table.clear(columns=columns_changed)
@@ -669,13 +774,14 @@ class RamTaskManager(App):
         scope = self.tr('processes' if self.process_view else 'applications')
         if self.app_filter:
             scope = self.tr('applications') + ' › ' + self._application_name + ' › ' + scope
-        scope_text = Text(scope, overflow='ellipsis', no_wrap=True)
-        scope_text.truncate(max(12, self.size.width - 4), overflow='ellipsis')
-        scope = f'{scope_text.plain} · ' + self.tr('dashboard_rows', shown=len(rows), matching=matching)
+        counts = ' · ' + self.tr('dashboard_rows', shown=len(rows), matching=matching)
         if matching != total:
-            scope += ' · ' + self.tr('dashboard_total_rows', total=total)
+            counts += ' · ' + self.tr('dashboard_total_rows', total=total)
         if len(rows) < matching:
-            scope += ' · [a] ' + self.tr('dashboard_show_all')
+            counts += ' · [U] ' + self.tr('dashboard_show_all')
+        scope_text = Text(scope, overflow='ellipsis', no_wrap=True)
+        scope_text.truncate(max(8, self.size.width - cell_len(counts) - 2), overflow='ellipsis')
+        scope = scope_text.plain + counts
         if ranking_missing:
             scope += '\n' + self.tr('dashboard_process_ranking_missing' if self.process_view else 'dashboard_app_ranking_missing')
         self.query_one('#scope', Static).update(scope)
@@ -694,7 +800,8 @@ class RamTaskManager(App):
         panel = self.query_one('#inspector', Static)
         if row is None:
             panel.border_title = self.tr('inspector')
-            panel.update(self.tr('no_matches') if self.row_filter.active else self.tr('no_rows'))
+            message = self.tr('no_matches') if self.row_filter.active else self.tr('no_rows')
+            panel.update(Text(f'{message}  ·  F1 {self.tr("footer_help")}'))
             return
         grouped = isinstance(row, ApplicationMemory)
         panel.border_title = Text(row.name)
@@ -710,7 +817,7 @@ class RamTaskManager(App):
                                           measured=sum(getattr(p, available) is not None for p in processes),
                                           total=len(processes)), style='grey70'))
             return
-        counters = '  '.join(f'{m.upper()} {size(self.metric(row, m))}' for m in self.SORTS[:-1])
+        counters = '  '.join(f'{m.upper()} {size(row_metric(row, m))}' for m in self.SORTS[:-1])
         if self.ram_price:
             basis = 'PSS' if self.snap.platform == 'linux' else 'USS'
             counters += '\n' + self.tr('ram_monthly' if self.ram_price.months else 'ram_value') + ': ' + value_text(row, self.snap, self.ram_price) + ' · ' + basis
@@ -746,7 +853,9 @@ class RamTaskManager(App):
             self.update_filters_from_controls()
         elif event.select.id == 'chart-mode' and isinstance(event.value, int):
             self.chart_idx = event.value
-            self.render_charts()
+            self._refresh_layout()
+            if self.screen.has_class('tight-diagnostics') and self.chart_idx != -1:
+                self.query_one('#dashboard', VerticalScroll).scroll_end(animate=False)
 
     def on_resize(self) -> None:
         if self.is_mounted:
@@ -754,8 +863,11 @@ class RamTaskManager(App):
 
     def _refresh_layout(self) -> None:
         dashboard = self.screen_stack[0]
+        dashboard.query_one('#brand', BrandMark).render_brand(self.current_theme)
         dashboard.set_class(self.monitoring, 'slim')
-        self.query_one('#history').display = not self.monitoring or (self.size.width >= 96 and self.size.height >= 30)
+        constrained = self.size.width < 96 or self.size.height < 30
+        dashboard.set_class(constrained and not self.monitoring, 'tight-diagnostics')
+        self.query_one('#history').display = not constrained or (not self.monitoring and self.chart_idx != -1)
         self.render_dashboard()
         self.render_table()
         dashboard.refresh_bindings()
@@ -764,8 +876,7 @@ class RamTaskManager(App):
         sorts = self.supported_sorts()
         current = sorts.index(self.SORTS[self.sort_idx])
         self.sort_idx = self.SORTS.index(sorts[(current + 1) % len(sorts)])
-        if self.monitoring:
-            self.render_dashboard()
+        self.render_dashboard()
         self.render_table()
 
     def action_cycle_chart(self) -> None:
@@ -784,6 +895,20 @@ class RamTaskManager(App):
         self.screen_stack[0].refresh_bindings()
 
     def action_back(self) -> None:
+        field = self.query_one('#search', Input)
+        if self.focused is field and self._search_origin is not None:
+            previous, self.selected_key, self.filters_open, scroll = self._search_origin
+            self._search_origin = None
+            with field.prevent(Input.Changed):
+                field.value = previous
+            self.query_one('#filters').display = self.filters_open
+            self.screen.set_class(self.filters_open, 'filtering')
+            self.update_filters_from_controls()
+            table = self.query_one('#procs', DataTable)
+            table.focus()
+            self.call_after_refresh(table.scroll_to, y=scroll, animate=False)
+            self.screen_stack[0].refresh_bindings()
+            return
         if self.focused is not None and self.query_one('#filters') in self.focused.ancestors:
             self.reset_filters()
             return
@@ -818,7 +943,35 @@ class RamTaskManager(App):
         self.monitoring = not self.monitoring
         self._refresh_layout()
 
+    def dashboard_commands(self) -> list[Command]:
+        actions = [
+            ('/', 'footer_search', self.action_search),
+            ('F', 'footer_filter', self.action_filters),
+            ('P', 'footer_resume' if self.paused else 'footer_pause', self.action_pause),
+            ('S', 'footer_sort', self.action_cycle_sort),
+            ('G', 'footer_apps_pids', self.action_toggle_group),
+            ('U', 'footer_all_top', self.action_toggle_all),
+            ('M', 'footer_diagnostics' if self.monitoring else 'footer_compact', self.action_toggle_monitoring),
+            ('A', 'about_title', self.action_about),
+            ('T', 'theme_title', self.action_themes),
+            ('F1', 'footer_help', self.action_help),
+        ]
+        if self.selected_key is not None:
+            destination = 'footer_view_regions' if self.process_view else 'footer_view_processes'
+            actions.extend([('Enter', destination, self.action_regions), ('D', 'footer_detail', self.action_detail)])
+        if not self.monitoring:
+            actions.extend([('L', 'footer_memory_bars_' + self.next_memory_bars, self.action_cycle_memory_bars),
+                            ('C', 'footer_chart', self.action_cycle_chart)])
+        return [Command(key, self.tr(message), handler) for key, message, handler in actions]
+
     def action_help(self) -> None:
+        if isinstance(self.focused, Input):
+            self.push_screen(Commands([
+                Command('Enter', self.tr('footer_view_results'), self.query_one('#procs', DataTable).focus),
+                Command('Esc', self.tr('cancel'), self.action_back),
+                Command('Ctrl+K', self.tr('footer_palette'), self.action_commands),
+            ], help_only=True))
+            return
         self.push_screen(HelpScreen())
 
     def action_detail(self) -> None:
@@ -850,7 +1003,20 @@ class RamTaskManager(App):
         self.query_one('#filters').display = True
         self.screen.add_class('filtering')
 
+    @on(events.DescendantFocus, '#search')
+    def remember_search(self) -> None:
+        if self._search_origin is None:
+            field = self.query_one('#search', Input)
+            self._search_origin = (field.value, self.selected_key, self.filters_open,
+                                   self.query_one('#procs', DataTable).scroll_y)
+
+    @on(events.DescendantBlur, '#search')
+    def end_search(self) -> None:
+        self._search_origin = None
+
     def action_search(self) -> None:
+        # Capture panel visibility before the shortcut makes the field focusable.
+        self.remember_search()
         self.show_filters()
         self.query_one('#search', Input).focus()
 
@@ -912,6 +1078,7 @@ class RamTaskManager(App):
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if event.input.id == 'search':
+            self._search_origin = None
             self.query_one('#procs', DataTable).focus()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
@@ -919,6 +1086,7 @@ class RamTaskManager(App):
             self.reset_filters()
 
     def reset_filters(self) -> None:
+        self._search_origin = None
         self._updating_filters = True
         try:
             self.row_filter = RowFilter()

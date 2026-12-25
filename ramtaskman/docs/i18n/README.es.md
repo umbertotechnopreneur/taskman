@@ -20,7 +20,7 @@ También hay un backend experimental para macOS. No tenemos un Mac, así que no 
 
 ## Cómo empezar
 
-Se necesitan Python 3.11+ y uv. Linux requiere /proc y smaps_rollup. El primer inicio necesita red para instalar las dependencias fijadas. El entorno y la caché permanecen en el proyecto.
+Se necesitan Python 3.11+ y uv. Linux requiere /proc y smaps_rollup. En Linux, el primer inicio necesita red para instalar las dependencias fijadas. El entorno y la caché permanecen en el proyecto.
 
 ```bash
 git clone https://github.com/umbertotechnopreneur/taskman.git
@@ -28,9 +28,12 @@ cd taskman/ramtaskman
 ./run.sh
 ```
 
-En Windows, desde la carpeta del proyecto en Windows Terminal:
+En Windows, prepara el entorno una vez en `ramtaskman` con una versión compatible de Python ya instalada. Después solo necesitas `.\run.cmd`.
 
 ```powershell
+$env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
+$env:UV_PYTHON_DOWNLOADS = 'never'
+uv sync --locked --inexact --no-managed-python
 .\run.cmd
 ```
 
@@ -61,7 +64,7 @@ Inicia la pantalla principal con `./run.sh --language es` (Windows: `.\run.cmd -
 ./run.sh --ram-price 320 --ram-currency EUR --ram-months 36
 ```
 
-Introduce el precio de toda la RAM: no se consultan precios ni se hacen solicitudes de red. La capacidad predeterminada es la visible para el sistema; usa `--ram-capacity-gib 32` para un kit nominal de 32 GiB. Valor = precio × bytes atribuibles / capacidad. `--ram-months` divide este valor del hardware entre los meses elegidos: no es una factura, consumo energético, promedio mensual ni ahorro garantizado. Linux usa PSS; Windows usa USS, solo memoria privada residente. No se sustituye por RSS. Los grupos incompletos quedan en n/a (`null` en JSON). No sumes las aplicaciones con sus procesos ni con la memoria del sistema. Las muestras son secuenciales, no atómicas. JSON añade `ram_valuation` solo cuando se solicita. F1 abre la información y los créditos; Esc vuelve al monitor.
+Introduce el precio de toda la RAM: no se consultan precios ni se hacen solicitudes de red. La capacidad predeterminada es la visible para el sistema; usa `--ram-capacity-gib 32` para un kit nominal de 32 GiB. Valor = precio × bytes atribuibles / capacidad. `--ram-months` divide este valor del hardware entre los meses elegidos: no es una factura, consumo energético, promedio mensual ni ahorro garantizado. Linux usa PSS; Windows usa USS, solo memoria privada residente. No se sustituye por RSS. Los grupos incompletos quedan en n/a (`null` en JSON). No sumes las aplicaciones con sus procesos ni con la memoria del sistema. Las muestras son secuenciales, no atómicas. JSON añade `ram_valuation` solo cuando se solicita. A o F1 abre la información y los créditos; Esc vuelve al monitor.
 
 ## Experimental: interpreta los datos con cuidado
 

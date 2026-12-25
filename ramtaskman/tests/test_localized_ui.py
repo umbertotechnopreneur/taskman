@@ -22,7 +22,10 @@ DASHBOARD_BINDINGS = {
     'select_cursor': 'footer_view_regions', 'quit': 'footer_quit',
     'toggle_monitoring': 'footer_diagnostics', 'back': 'footer_apps',
     'pause': 'footer_pause', 'help': 'footer_help', 'search': 'footer_search',
+    'about': 'about_title', 'themes': 'theme_title', 'commands': 'footer_palette',
 }
+NARROW_DASHBOARD_BINDINGS = {action: DASHBOARD_BINDINGS[action]
+                             for action in ('select_cursor', 'back', 'help', 'quit', 'commands', 'pause')}
 REGION_BINDINGS = {
     'back': 'footer_back', 'close': 'footer_close',
     'refresh_regions': 'footer_refresh', 'mode': 'footer_mode',
@@ -95,7 +98,8 @@ class LocalizedUITests(unittest.IsolatedAsyncioTestCase):
                     for size in SIZES:
                         await pilot.resize_terminal(*size)
                         await pilot.pause()
-                        self.assert_footer(app.screen, DASHBOARD_BINDINGS, language, size)
+                        expected = NARROW_DASHBOARD_BINDINGS if size == SIZES[1] else DASHBOARD_BINDINGS
+                        self.assert_footer(app.screen, expected, language, size)
                         footer_line = app.screen._compositor.render_strips()[-1].text
                         self.assertIn(translate(language, 'footer_help'), footer_line)
                         self.assertIn(translate(language, 'footer_view_regions'), footer_line)
@@ -137,7 +141,7 @@ class LocalizedUITests(unittest.IsolatedAsyncioTestCase):
                     self.assert_binding(app.screen, 'pop_screen', 'footer_close', language)
                     await pilot.press('escape')
                     await pilot.pause()
-                    self.assert_footer(app.screen, DASHBOARD_BINDINGS, language, SIZES[1])
+                    self.assert_footer(app.screen, NARROW_DASHBOARD_BINDINGS, language, SIZES[1])
 
                     # A structured failure clears stale readings and translates nested text.
                     failure = message('error_with_type', type='OSError', reason=message('tech_page_size'))
@@ -146,6 +150,7 @@ class LocalizedUITests(unittest.IsolatedAsyncioTestCase):
                     expected = translate(language, 'sample_error', reason=translate(
                         language, 'error_with_type', type='OSError',
                         reason=translate(language, 'tech_page_size')))
+                    expected += ' ' + translate(language, 'sample_retry')
                     self.assertEqual(plain_content(app.query_one('#device', Static)), expected)
                     self.assertEqual(app.query_one('#procs', DataTable).row_count, 0)
                     app.apply(snapshot)

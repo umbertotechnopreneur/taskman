@@ -23,7 +23,7 @@ The visual structure of gputaskman, adapted to memory on Linux, Windows and macO
 
 **Application:** on Linux, an explicit systemd cgroup identifies an app instance, including helpers with different executables. Different users and instances remain separate. Without that identity, including on Windows/macOS, grouping uses user + executable, or user + name as a heuristic when the path cannot be read. The inspector shows the method.
 
-**Search and filters.** Press **/** to search by name, executable or exact PID. Press **f** to filter by user or by memory state. **With swap** is available on Linux. **Partial data** checks for missing readings among supported counters. Filters combine. An app matches when one of its processes matches the search or memory state, and its total includes all members. Filters carry into the process view and apply before the Top 30 limit. Charts and dashboard counters cover the entire sample. **Enter** in search returns to the table. **Esc** in the controls or **Reset** clears filters. **Esc** in the process table returns to apps and keeps the filters.
+**Search and filters.** Press **/** to search by name, executable or exact PID. Press **f** to filter by user or by memory state. **With swap** is available on Linux. **Partial data** checks for missing readings among supported counters. Filters combine. An app matches when one of its processes matches the search or memory state, and its total includes all members. Filters carry into the process view and apply before the Top 30 limit. Charts and dashboard counters cover the entire sample. **Enter** in search returns to the table. **Esc** in the search field restores the previous query and selection. **Reset** clears all filters. **Esc** in the process table returns to apps and keeps the filters.
 
 **d** opens RAM details for the group or process: anonymous/file/shmem PSS, private and shared clean/dirty, anonymous pages, LazyFree and THP. These are Linux-only fields, n/a elsewhere. Rows are overlapping views and must not all be added together. Details fix the sample when opened; close and reopen to refresh. **Esc** or **d** closes details.
 
@@ -41,10 +41,15 @@ The compact view starts sorted by PSS on Linux and USS on Windows. The footer sh
 
 **g** apps/processes · **Enter** selected app's processes · **Esc** back to apps
 
-**s** sort by a supported counter or name · **c** chart · **a** all/top 30 · **m** diagnostics/compact
+**s** sort by a supported counter or name · **c** chart · **U** all/top 30 · **m** diagnostics/compact
 
 In full diagnostics, press **l** to cycle through the system RAM bar, the app USS breakdown and numbers only.
 
 **/** search · **f** filters · **d** details · **r** regions · **p** pause · **?** help · **q** quit
+**A** About · **T** / **F2** Themes · **F1** Help · **Ctrl+K** Commands
+
+**About** · **V** Copy version · **U** umbertogiacobbi.biz · **M** VibeWare · **G** GitHub
+
+**Windows** · **L** Preview diagnostics → **S** Save ZIP → **E** Open email draft
 
 Charts show the last 60 samples, percentages on a 0–100 scale. Blank space means missing data. The interval is a pause after sampling; actual elapsed time also includes the scan.

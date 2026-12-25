@@ -15,9 +15,10 @@ read other processes' memory bytes, or change system settings or the desktop ses
 - Windows 10 or later, 64-bit Python >=3.11, `uv` and a copy of the project.
 - PowerShell or Windows Terminal. UI checks require a terminal with color and
   resizing support.
-- On a checkout shared with Linux, set `UV_PROJECT_ENVIRONMENT` to `.venv-windows`.
-  The Windows launcher and the direct `uv run` commands then use the same
-  Windows environment within the repository.
+- Use the [application environment](../README.md#get-started) with the
+  installed system Python. Windows normally uses
+  `ramtaskman/.venv`. For a checkout shared with Linux, choose a separate
+  environment **inside the app directory** before setup and launch.
 - The test process requires no restart, disabled protections, driver installation
   or administrator privileges.
 
@@ -39,15 +40,16 @@ CI installation should be removed before installing the per-user package.
 
 ## Verify from source
 
-Set the environment and cache in each PowerShell terminal used for source checks.
-From the repository root, run:
+Start in the `ramtaskman` app directory after preparing its environment.
+Use the same environment for the launcher and the test runner.
 
 ```powershell
-$env:UV_PROJECT_ENVIRONMENT = Join-Path (Get-Location) '.venv-windows'
+if (-not $env:UV_PROJECT_ENVIRONMENT) { $env:UV_PROJECT_ENVIRONMENT = '.venv' }
+$python = Join-Path $env:UV_PROJECT_ENVIRONMENT 'Scripts/python.exe'
 $env:UV_CACHE_DIR = Join-Path (Get-Location) '.uv-cache'
 $env:UV_PYTHON_DOWNLOADS = 'never'
-uv run --locked python -m unittest discover -s tests -p test_localized_cli.py -v
-uv run --locked python -m unittest discover -s tests -v
+& $python -m unittest discover -s tests -p test_localized_cli.py -v
+& $python -m unittest discover -s tests -v
 .\run.cmd --version
 .\run.cmd --once --language en
 .\run.cmd --json
@@ -60,10 +62,10 @@ Per-process PSS and swap should appear as `n/a` in the UI and `null` in JSON.
 
 ## Controlled allocation test
 
-Use the PowerShell environment configured above and run from the repository root:
+Use the PowerShell environment configured above from the same app directory:
 
 ```powershell
-uv run --locked python tools\verify_windows_regions.py
+& $python tools\verify_windows_regions.py
 ```
 
 The command prints JSON **only to the terminal**, with the system version,
@@ -71,7 +73,7 @@ architecture, page size, four stages and provider result. To observe the same
 allocation in the UI during the test:
 
 ```powershell
-uv run --locked python tools\verify_windows_regions.py --hold-seconds 60
+& $python tools\verify_windows_regions.py --hold-seconds 60
 ```
 
 The temporary PID is printed before the wait. In a second terminal with the same
