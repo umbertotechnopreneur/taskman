@@ -28,12 +28,12 @@ cd taskman/ramtaskman
 ./run.sh
 ```
 
-Trên Windows, chuẩn bị môi trường một lần trong thư mục `ramtaskman` với Python 3.13 đã cài đặt. Các lần sau chỉ cần chạy `.\run.cmd`.
+Trên Windows, chuẩn bị môi trường một lần trong thư mục `ramtaskman` bằng phiên bản Python tương thích đã được cài đặt. Các lần sau chỉ cần chạy `.\run.cmd`.
 
 ```powershell
 $env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
 $env:UV_PYTHON_DOWNLOADS = 'never'
-uv sync --locked --inexact --python 3.13
+uv sync --locked --inexact --no-managed-python
 .\run.cmd
 ```
 

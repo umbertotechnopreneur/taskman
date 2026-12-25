@@ -16,7 +16,7 @@ read other processes' memory bytes, or change system settings or the desktop ses
 - PowerShell or Windows Terminal. UI checks require a terminal with color and
   resizing support.
 - Use the [application environment](../README.md#get-started) with the
-  [repository Python default](../../.python-version). Windows normally uses
+  installed system Python. Windows normally uses
   `ramtaskman/.venv`. For a checkout shared with Linux, choose a separate
   environment **inside the app directory** before setup and launch.
 - The test process requires no restart, disabled protections, driver installation

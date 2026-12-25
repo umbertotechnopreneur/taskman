@@ -28,12 +28,12 @@ cd taskman/ramtaskman
 ./run.sh
 ```
 
-Unter Windows im Ordner `ramtaskman` die Umgebung einmal mit dem installierten Python 3.13 vorbereiten. Für spätere Starts genügt `.\run.cmd`.
+Unter Windows im Ordner `ramtaskman` die Umgebung einmal mit einer bereits installierten, kompatiblen Python-Version vorbereiten. Für spätere Starts genügt `.\run.cmd`.
 
 ```powershell
 $env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
 $env:UV_PYTHON_DOWNLOADS = 'never'
-uv sync --locked --inexact --python 3.13
+uv sync --locked --inexact --no-managed-python
 .\run.cmd
 ```
 

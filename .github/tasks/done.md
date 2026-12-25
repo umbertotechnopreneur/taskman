@@ -1,4 +1,3 @@
 # Latest completed work
 
-- Made Python validation and platform packaging selectable. Scoped retention to verified outputs for each target.
-- Aligned repository guidance and task files with the workspace standard.
+- Removed the checkout's Python 3.13 pin and documented how to reuse an installed system Python. On Windows, RAM TaskMan and the archived CPU TaskMan both produced text and JSON reports using Python 3.14.11. See the [source setup](../../ramtaskman/README.md#get-started).

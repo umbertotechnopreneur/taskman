@@ -27,14 +27,14 @@ The x64 packages include Python and the app's dependencies.
 For supported OS versions, signing and installation details, see the [package guide](packaging/PORTABLE.md).
 
 **From source**, open the `ramtaskman` folder. The minimum Python version is 3.11.
-The checkout defaults to Python 3.13. On Windows, use an installed Python and
+On Windows, use a compatible system Python and
 [uv](https://docs.astral.sh/uv/) to prepare the environment once, then repeat
 this step when the project or its locked dependencies change.
 
 ```powershell
 $env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
 $env:UV_PYTHON_DOWNLOADS = 'never'
-uv sync --locked --inexact --python 3.13
+uv sync --locked --inexact --no-managed-python
 ```
 
 Start with `.\run.cmd --language en`. It runs the local source with the prepared

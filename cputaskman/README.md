@@ -24,12 +24,12 @@ By default, CPU TaskMan attempts to send crash reports to Sentry. Reports contai
 | Windows portable ZIP | Extract the ZIP and run `.\cputaskman.exe` from the extracted folder. |
 | Linux portable ZIP | Extract the ZIP and run `./cputaskman` from the extracted folder. |
 
-The source requires Python 3.11 or later. The checkout defaults to Python 3.13. In the `cputaskman` folder, use an installed Python and uv to prepare the Windows environment once, or when the project or lock file changes.
+The source requires Python 3.11 or later. In the `cputaskman` folder, use a compatible system Python and uv to prepare the Windows environment once, or when the project or lock file changes.
 
 ```powershell
 $env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
 $env:UV_PYTHON_DOWNLOADS = 'never'
-uv sync --locked --inexact --python 3.13
+uv sync --locked --inexact --no-managed-python
 ```
 
 Run `.\run.cmd` to launch the local source with the prepared `.venv`. Startup never installs or synchronizes packages. Set `UV_PROJECT_ENVIRONMENT` before both setup and launch if you use a different environment. Linux still uses uv at launch.

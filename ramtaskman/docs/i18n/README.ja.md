@@ -28,12 +28,12 @@ cd taskman/ramtaskman
 ./run.sh
 ```
 
-Windows では Python 3.13 をインストール済みの状態で、`ramtaskman` フォルダーから一度だけ環境を準備します。次回以降は `.\run.cmd` で起動できます。
+Windows では、システムにインストール済みの互換性のある Python を使い、`ramtaskman` フォルダーから一度だけ環境を準備します。次回以降は `.\run.cmd` で起動できます。
 
 ```powershell
 $env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
 $env:UV_PYTHON_DOWNLOADS = 'never'
-uv sync --locked --inexact --python 3.13
+uv sync --locked --inexact --no-managed-python
 .\run.cmd
 ```
 

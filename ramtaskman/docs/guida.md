@@ -20,7 +20,7 @@ The source requires Python 3.11 or later. Use `uv` to prepare its environment.
 Linux requires `/proc` and `smaps_rollup`.
 On Windows, use Windows Terminal. External macOS contributors can consult the
 [unverified guidance](verifica-macos.md). The minimum version is declared in
-pyproject.toml. The checkout defaults to Python 3.13.
+`pyproject.toml`. The source launchers use a compatible system Python.
 
 Linux:
 
@@ -39,7 +39,7 @@ trusted uv bootstrap, replace `uv` with `& '..\.uv-cache\bootstrap\bin\uv.exe'`.
 ```powershell
 $env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
 $env:UV_PYTHON_DOWNLOADS = 'never'
-uv sync --locked --inexact --python 3.13
+uv sync --locked --inexact --no-managed-python
 ```
 
 Launch from PowerShell or Command Prompt.
@@ -53,11 +53,11 @@ Launch from PowerShell or Command Prompt.
 `run.sh` and `run.cmd` can be launched from any directory. The environment and
 dependency cache stay inside the project (`.venv` and `.uv-cache`, excluded from Git).
 On Linux the first launch can download the packages pinned in `uv.lock`.
-Use `UV_PYTHON=python3.13 ./run.sh` to select a local interpreter.
+Use `UV_PYTHON=python3.14 ./run.sh` to select Python 3.14 when it is installed.
 On Windows, `run.cmd` runs the checked-out source with `.venv\Scripts\python.exe`.
 It works without uv on PATH and never installs or synchronizes packages.
 For a different environment, set `UV_PROJECT_ENVIRONMENT` before both setup
-and launch. Use a separate environment for each app and operating system.
+and launch. Use separate environments for Windows and Linux in a shared checkout.
 By default, RAM TaskMan attempts to send crash reports, sampling errors and certain command-line failures to Sentry. Reports contain the app version, error type, operation and method names, not process data or exception messages. Sentry receives the request and may see its source IP address. Set `VIBEWARE_ERROR_REPORTING=off` to disable reporting.
 
 Alternatively, from the repository root:

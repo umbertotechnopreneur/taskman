@@ -28,12 +28,12 @@ cd taskman/ramtaskman
 ./run.sh
 ```
 
-En Windows, prepara el entorno una vez en `ramtaskman` con Python 3.13 instalado. Después solo necesitas `.\run.cmd`.
+En Windows, prepara el entorno una vez en `ramtaskman` con una versión compatible de Python ya instalada. Después solo necesitas `.\run.cmd`.
 
 ```powershell
 $env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
 $env:UV_PYTHON_DOWNLOADS = 'never'
-uv sync --locked --inexact --python 3.13
+uv sync --locked --inexact --no-managed-python
 .\run.cmd
 ```
 

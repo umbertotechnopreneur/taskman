@@ -19,13 +19,12 @@ if not errorlevel 1 goto done
 set "TaskManUv=uv"
 if exist "..\.uv-cache\bootstrap\bin\uv.exe" set "TaskManUv=%CD%\..\.uv-cache\bootstrap\bin\uv.exe"
 if not defined UV_CACHE_DIR set "UV_CACHE_DIR=%CD%\.uv-cache"
-if not defined UV_PYTHON set "UV_PYTHON=3.13"
 echo ramtaskman needs a working Python environment at "%UV_PROJECT_ENVIRONMENT%". 1>&2
 echo Prepare it explicitly in Command Prompt with an installed Python and uv. 1>&2
 echo   cd /d "%CD%" 1>&2
 echo   set "UV_PYTHON_DOWNLOADS=never" 1>&2
 echo   set "UV_CACHE_DIR=%UV_CACHE_DIR%" 1>&2
-echo   "%TaskManUv%" sync --locked --inexact --python "%UV_PYTHON%" 1>&2
+echo   "%TaskManUv%" sync --locked --inexact --no-managed-python 1>&2
 
 :done
 popd

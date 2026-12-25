@@ -27,12 +27,12 @@ Per requisiti di sistema, firma e dettagli di installazione, consulta la [guida 
 
 **Da sorgente.** Installa Python 3.11 o successivo e uv, quindi clona il repository.
 Dalla cartella `ramtaskman` su Linux esegui `./run.sh`. Il primo avvio può scaricare le dipendenze.
-Su Windows prepara l’ambiente con Python 3.13 già installato. Ripeti l’operazione se cambiano il progetto o il file di blocco delle dipendenze.
+Su Windows prepara l’ambiente con una versione compatibile di Python già installata. Ripeti l’operazione se cambiano il progetto o il file di blocco delle dipendenze.
 
 ```powershell
 $env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
 $env:UV_PYTHON_DOWNLOADS = 'never'
-uv sync --locked --inexact --python 3.13
+uv sync --locked --inexact --no-managed-python
 ```
 
 Avvia l’app con `.\run.cmd`. Il comando usa l’ambiente locale `.venv` o quello indicato da `UV_PROJECT_ENVIRONMENT` e non installa pacchetti. Aggiungi `--once` per un solo campione

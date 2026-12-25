@@ -57,7 +57,7 @@ venga scartato e l’app continui a funzionare. La correzione riguarda solo
 il test. Con lo stesso ritardo, il test corretto è passato.
 
 Per Windows usare l’ambiente `.venv` nella cartella della singola applicazione,
-con Python 3.13. In un checkout condiviso con Linux impostare un diverso
+con una versione compatibile di Python già installata. In un checkout condiviso con Linux impostare un diverso
 `UV_PROJECT_ENVIRONMENT` prima sia della preparazione sia dell’avvio. La
 [procedura Windows](verifica-windows.md#prerequisites) descrive la configurazione.
 Conservare le acquisizioni locali e usare dati

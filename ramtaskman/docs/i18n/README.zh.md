@@ -28,12 +28,12 @@ cd taskman/ramtaskman
 ./run.sh
 ```
 
-在 Windows 上，请先安装 Python 3.13，然后在 `ramtaskman` 文件夹中配置一次环境。以后只需运行 `.\run.cmd`。
+在 Windows 上，请使用系统中已安装的兼容 Python，在 `ramtaskman` 文件夹中配置一次环境。以后只需运行 `.\run.cmd`。
 
 ```powershell
 $env:UV_CACHE_DIR = Join-Path $PWD '.uv-cache'
 $env:UV_PYTHON_DOWNLOADS = 'never'
-uv sync --locked --inexact --python 3.13
+uv sync --locked --inexact --no-managed-python
 .\run.cmd
 ```
 
