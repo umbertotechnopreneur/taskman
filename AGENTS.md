@@ -15,7 +15,6 @@
 <!-- vibe-workspace:common:end -->
 
 - Nei Markdown del repository non aggiungere riquadri iniziali o finali con nome file, percorso completo o percorso relativo. Mantieni i documenti leggibili e usa collegamenti relativi per i riferimenti interni.
-- Prima di aprire, avviare, connetterti o usare una VM o Windows Sandbox, spiega lo scopo e aspetta l’approvazione esplicita.
 - Controlla `git status` prima di modificare file e preserva il lavoro esistente. Leggi le istruzioni e la documentazione dell’app interessata. Avvisa Umberto prima della decima lettura complessiva di file.
 - Sviluppo e verifiche riguardano Windows e Linux. Per RAM TaskMan il backend macOS rimane sperimentale, non testato e fuori dalla CI.
 - Usa Python, Textual e psutil per RAM TaskMan. Mantieni i nomi, i percorsi e le identità MSI dei pacchetti esistenti. CPU TaskMan è archiviato in `cputaskman/`. Conserva il sorgente, la licenza e le attribuzioni. Limita installer e workflow attivi a RAM TaskMan.
