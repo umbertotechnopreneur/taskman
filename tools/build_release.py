@@ -26,7 +26,7 @@ VERSION = '0.1.5'
 @contextmanager
 def build_lock():
     """Serialize TaskMan builds while using the shared application output paths."""
-    directory = ROOT / 'build'
+    directory = ROOT / 'artifacts/tmp/locks'
     directory.mkdir(parents=True, exist_ok=True)
     with (directory / 'suite.lock').open('a+b') as lock:
         try:
@@ -77,9 +77,13 @@ def build() -> None:
     if not Path(python).is_file():
         parser.error(f'Python interpreter was not found: {python}')
     project = ROOT / 'ramtaskman'
-    extension = args.wix_ui_extension or (
-        project / '.wix/extensions/WixToolset.UI.wixext/5.0.2/wixext5/WixToolset.UI.wixext.dll'
-    )
+    nuget = Path(os.environ.get('NUGET_PACKAGES') or Path.home() / '.nuget/packages')
+    candidates = [
+        nuget / 'wixtoolset.ui.wixext/5.0.2/wixext5/WixToolset.UI.wixext.dll',
+        Path.home() / '.wix/extensions/WixToolset.UI.wixext/5.0.2/wixext5/WixToolset.UI.wixext.dll',
+        project / '.wix/extensions/WixToolset.UI.wixext/5.0.2/wixext5/WixToolset.UI.wixext.dll',
+    ]
+    extension = args.wix_ui_extension or next((item for item in candidates if item.is_file()), candidates[0])
     if args.msi and not extension.is_file():
         parser.error('An installed WiX UI extension DLL is required. Supply --wix-ui-extension.')
 
@@ -93,7 +97,8 @@ def build() -> None:
     if version != VERSION:
         parser.error('The TaskMan version must match RAM TaskMan.')
     system = 'windows' if args.msi else 'linux'
-    output = ROOT / 'dist/release'
+    local_root = os.environ.get('TASKMAN_LOCAL_ARTIFACTS')
+    output = Path(local_root) / 'release' if local_root else ROOT / 'dist/release'
     output.mkdir(parents=True, exist_ok=True)
     with build_lock(), tempfile.TemporaryDirectory(prefix='.suite-', dir=output) as folder:
         work = Path(folder)
@@ -111,7 +116,7 @@ def build() -> None:
         else:
             options = ['--release-certificate', str(args.release_certificate.resolve())] if args.release_certificate else []
             subprocess.run([python, str(builder), *options], cwd=project, env=env, check=True, timeout=1200)
-            archive = project / 'dist/release' / archive_name
+            archive = (output if local_root else project / 'dist/release') / archive_name
         with zipfile.ZipFile(archive) as source:
             source.extractall(work / 'bundles')
             if args.deb:

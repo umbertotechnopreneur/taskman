@@ -280,7 +280,8 @@ def build():
         sign_file = partial(sign_release_file, certificate=args.release_certificate)
     version = tomllib.loads((ROOT / 'pyproject.toml').read_text())['project']['version']
     system = 'windows' if sys.platform == 'win32' else 'linux'
-    work = ROOT / 'build/release' / system
+    local_root = os.environ.get('TASKMAN_LOCAL_ARTIFACTS')
+    work = (Path(local_root) / 'build' if local_root else ROOT / 'build/release') / system
     work.mkdir(parents=True, exist_ok=True)
     with (tempfile.TemporaryDirectory(prefix='.signed-', dir=work) if args.windows_payload else nullcontext()) as stage:
         bundle = (shutil.copytree(args.windows_payload, Path(stage) / 'ramtaskman')
@@ -289,7 +290,7 @@ def build():
             shutil.copytree(bundle, args.stage_windows)
             print(f'Unsigned Windows payload staged: {args.stage_windows}')
             return
-        output = ROOT / 'dist/release'
+        output = Path(local_root) / 'release' if local_root else ROOT / 'dist/release'
         output.mkdir(parents=True, exist_ok=True)
         build_packages(bundle, work, output, version, system, args, sign_file)
 
