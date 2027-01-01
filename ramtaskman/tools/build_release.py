@@ -248,7 +248,7 @@ def build_packages(bundle: Path, work: Path, output: Path, version: str, system:
     for path in built:
         with path.open('rb') as stream:
             digest = hashlib.file_digest(stream, 'sha256').hexdigest()
-        path.with_name(path.name + '.sha256').write_text(f'{digest}  {path.name}\n', encoding='ascii')
+        path.with_name(path.name + '.sha256').write_text(f'{digest}  {path.name}\n', encoding='ascii', newline='\n')
     verification = ' and verified' if args.verify else ''
     print(f'Native {system} release built{verification}: {output}')
 

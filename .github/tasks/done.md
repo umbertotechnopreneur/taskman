@@ -1,3 +1,3 @@
 # Latest completed work
 
-- Prepared RAM TaskMan 0.1.6 with the redesigned Windows MSI interface for both package families. See the [release notes](../../ramtaskman/packaging/RELEASE_NOTES.md).
+- Made SHA-256 checksum files use LF in both the [RAM TaskMan builder](../../ramtaskman/tools/build_release.py) and the [TaskMan builder](../../tools/build_release.py), matching the signed Windows release workflow.
