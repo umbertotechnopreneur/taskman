@@ -3,6 +3,10 @@
 > Development and verification: Linux and Windows. macOS is experimental,
 > untested and unvalidated by the project because we have no Mac available.
 
+## 0.1.7
+
+- Write release checksum files with LF line endings on Windows.
+
 ## 0.1.6
 
 - Refresh both Windows MSI installers with new progress and maintenance screens.
