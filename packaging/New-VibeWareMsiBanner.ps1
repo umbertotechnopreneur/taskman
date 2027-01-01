@@ -44,7 +44,7 @@ if ($Cards -or $Body -or $Notice) {
     }
     return
 }
-$icon = [Drawing.Icon]::new((Resolve-Path -LiteralPath $IconPath).Path, 128, 128)
+$icon = [Drawing.Icon]::new((Resolve-Path -LiteralPath $IconPath).ProviderPath, 128, 128)
 $logo = $icon.ToBitmap()
 $canvas = [Drawing.Bitmap]::new(900, 146, [Drawing.Imaging.PixelFormat]::Format24bppRgb)
 $graphics = [Drawing.Graphics]::FromImage($canvas)
