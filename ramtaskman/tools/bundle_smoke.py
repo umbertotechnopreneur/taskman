@@ -3,7 +3,7 @@ import time
 from unittest.mock import patch
 
 from textual.widgets import DataTable
-from ramtaskman.app import RamTaskManager, AboutScreen
+from ramtaskman.app import AboutScreen, HelpScreen, RamTaskManager
 from ramtaskman.i18n import LANGUAGES, load_help
 from ramtaskman.models import ProcessMemory, Snapshot, SystemMemory
 from ramtaskman.valuation import RamPrice
@@ -24,11 +24,12 @@ async def verify():
                 app.apply(sample)
                 await pilot.pause()
                 assert app.query_one('#procs', DataTable).row_count == 1
-                await pilot.press('f1')
+                await pilot.press('a')
                 await pilot.pause()
                 assert isinstance(app.screen, AboutScreen)
-                await pilot.press('escape', 'question_mark')
+                await pilot.press('escape', 'f1')
                 await pilot.pause()
+                assert isinstance(app.screen, HelpScreen)
                 await pilot.press('escape')
                 await pilot.resize_terminal(80, 24)
                 await pilot.pause()
