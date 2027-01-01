@@ -146,7 +146,7 @@ def build() -> None:
         with installer.open('rb') as stream:
             digest = hashlib.file_digest(stream, 'sha256').hexdigest()
         checksum = installer.with_suffix(installer.suffix + '.sha256')
-        checksum.write_text(f'{digest}  {installer.name}\n', encoding='ascii')
+        checksum.write_text(f'{digest}  {installer.name}\n', encoding='ascii', newline='\n')
         installer.replace(output / installer.name)
         checksum.replace(output / checksum.name)
         print(output / installer.name)
