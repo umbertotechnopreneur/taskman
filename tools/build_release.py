@@ -20,7 +20,7 @@ from package_debian import package_deb
 
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.1.6'
+VERSION = '0.1.7'
 
 
 @contextmanager
