@@ -250,7 +250,7 @@ def build_packages(bundle: Path, work: Path, output: Path, version: str, system:
             digest = hashlib.file_digest(stream, 'sha256').hexdigest()
         path.with_name(path.name + '.sha256').write_text(f'{digest}  {path.name}\n', encoding='ascii')
     verification = ' and verified' if args.verify else ''
-    print(f'Native {system} release built{verification}: {output.relative_to(ROOT)}')
+    print(f'Native {system} release built{verification}: {output}')
 
 
 def build():
