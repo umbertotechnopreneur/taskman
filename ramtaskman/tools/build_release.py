@@ -159,6 +159,15 @@ def build_payload(work: Path, system: str) -> Path:
     return bundle
 
 
+def build_msi_banner(work: Path) -> Path:
+    banner = (work / 'TaskmanSetup.bmp').resolve()
+    script = ROOT.parent / 'packaging/New-VibeWareMsiBanner.ps1'
+    run(['pwsh', '-NoProfile', '-NonInteractive', '-File', script,
+         '-IconPath', ROOT / 'assets/ramtaskman.ico', '-OutputPath', banner,
+         '-ProductName', 'RAM TaskMan'], cwd=ROOT)
+    return banner
+
+
 def build_packages(bundle: Path, work: Path, output: Path, version: str, system: str,
                    args: argparse.Namespace, sign_file: Callable[[Path], None] | None) -> None:
     executable = bundle / ('ramtaskman.exe' if system == 'windows' else 'ramtaskman')
@@ -188,11 +197,14 @@ def build_packages(bundle: Path, work: Path, output: Path, version: str, system:
         ui_extension = args.wix_ui_extension
         if ui_extension is None:
             ui_extension = 'WixToolset.UI.wixext/5.0.2'
+        banner = build_msi_banner(work)
         run(['wix', 'build', '-ext', ui_extension, '-arch', 'x64', '-d', f'Version={version}',
              '-d', f'BundleDir={bundle.resolve()}',
              '-d', f'IconFile={(ROOT / "assets/ramtaskman.ico").resolve()}',
+             '-d', f'SetupBanner={banner}',
              '-pdb', work / msi.with_suffix('.wixpdb').name, '-o', msi,
-             ROOT / 'packaging/windows.wxs'], cwd=ROOT)
+             ROOT / 'packaging/windows.wxs',
+             ROOT.parent / 'packaging/TaskmanInstallerUI.wxs'], cwd=ROOT)
         sign_file(msi)
         built.append(msi)
     if args.deb:
@@ -238,7 +250,7 @@ def build_packages(bundle: Path, work: Path, output: Path, version: str, system:
             digest = hashlib.file_digest(stream, 'sha256').hexdigest()
         path.with_name(path.name + '.sha256').write_text(f'{digest}  {path.name}\n', encoding='ascii')
     verification = ' and verified' if args.verify else ''
-    print(f'Native {system} release built{verification}: {output.relative_to(ROOT)}')
+    print(f'Native {system} release built{verification}: {output}')
 
 
 def build():
@@ -280,7 +292,8 @@ def build():
         sign_file = partial(sign_release_file, certificate=args.release_certificate)
     version = tomllib.loads((ROOT / 'pyproject.toml').read_text())['project']['version']
     system = 'windows' if sys.platform == 'win32' else 'linux'
-    work = ROOT / 'build/release' / system
+    local_root = os.environ.get('TASKMAN_LOCAL_ARTIFACTS')
+    work = (Path(local_root) / 'build' if local_root else ROOT / 'build/release') / system
     work.mkdir(parents=True, exist_ok=True)
     with (tempfile.TemporaryDirectory(prefix='.signed-', dir=work) if args.windows_payload else nullcontext()) as stage:
         bundle = (shutil.copytree(args.windows_payload, Path(stage) / 'ramtaskman')
@@ -289,7 +302,7 @@ def build():
             shutil.copytree(bundle, args.stage_windows)
             print(f'Unsigned Windows payload staged: {args.stage_windows}')
             return
-        output = ROOT / 'dist/release'
+        output = Path(local_root) / 'release' if local_root else ROOT / 'dist/release'
         output.mkdir(parents=True, exist_ok=True)
         build_packages(bundle, work, output, version, system, args, sign_file)
 

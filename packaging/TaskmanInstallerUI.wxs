@@ -1,0 +1,141 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Fragment>
+    <Property Id="VibeWareManifesto" Value="https://umbertogiacobbi.biz/vibeware/manifesto/" />
+    <UI Id="VibeWareInstallerUI">
+      <TextStyle Id="VibeWareInstallerFont" FaceName="Segoe UI" Size="9" />
+      <TextStyle Id="VibeWareInstallerHeading" FaceName="Segoe UI" Size="16" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="VibeWareInstallerFont" />
+      <DialogRef Id="CancelDlg" />
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="OutOfDiskDlg" />
+      <DialogRef Id="OutOfRbDiskDlg" />
+      <Dialog Id="VibeWareMaintenance" Width="450" Height="250" Title="Installazione di RAM TaskMan">
+        <Control Id="Banner" Type="Bitmap" X="0" Y="0" Width="450" Height="73" TabSkip="no" Text="TaskmanSetupBanner" />
+        <Control Id="Cancel" Type="PushButton" X="362" Y="220" Width="73" Height="23" Text="Annulla" Default="yes" Cancel="yes">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+        <Control Id="Heading" Type="Text" X="78" Y="17" Width="270" Height="28" Transparent="yes" Text="{\VibeWareInstallerHeading}Gestisci RAM TaskMan" />
+        <Control Id="Details" Type="Text" X="78" Y="47" Width="270" Height="18" Transparent="yes" Text="Versione [ProductVersion] · Installazione per utente" />
+        <Control Id="RepairTitle" Type="Text" X="58" Y="104" Width="145" Height="20" Text="{\SetupSection}Ripara" Transparent="yes" />
+        <Control Id="RepairHelp" Type="Text" X="58" Y="126" Width="145" Height="30" Text="Restore missing or damaged app files." Transparent="yes" />
+        <Control Id="Repair" Type="PushButton" X="58" Y="158" Width="88" Height="23" Text="Ripara">
+          <Publish Property="WixUI_InstallMode" Value="Repair" Order="1" />
+          <Publish Event="NewDialog" Value="VibeWareConfirmRepair" Order="2" />
+        </Control>
+        <Control Id="RemoveTitle" Type="Text" X="272" Y="104" Width="145" Height="20" Text="{\SetupSection}Disinstalla" Transparent="yes" />
+        <Control Id="RemoveHelp" Type="Text" X="272" Y="126" Width="145" Height="30" Text="Remove RAM TaskMan from this PC." Transparent="yes" />
+        <Control Id="Remove" Type="PushButton" X="272" Y="158" Width="88" Height="23" Text="Disinstalla">
+          <Publish Property="WixUI_InstallMode" Value="Remove" Order="1" />
+          <Publish Event="NewDialog" Value="VibeWareConfirmRemove" Order="2" />
+        </Control>
+        <Control Id="ProductLink" Type="Hyperlink" X="18" Y="225" Width="215" Height="18" Text="&lt;a href=&quot;[ARPURLINFOABOUT]&quot;&gt;Visita la pagina ufficiale di RAM TaskMan&lt;/a&gt;" />
+      </Dialog>
+      <Dialog Id="VibeWareProgress" Width="450" Height="250" Title="Installazione di RAM TaskMan" Modeless="yes">
+        <Control Id="Banner" Type="Bitmap" X="0" Y="0" Width="450" Height="73" TabSkip="no" Text="TaskmanSetupBanner" />
+        <Control Id="Heading" Type="Text" X="78" Y="17" Width="270" Height="28" NoPrefix="yes" Text="{\VibeWareInstallerHeading}Installazione in corso" Transparent="yes" />
+        <Control Id="Details" Type="Text" X="78" Y="47" Width="270" Height="18" NoPrefix="yes" Text="Versione [ProductVersion] · Installazione per utente" Transparent="yes" />
+        <Control Id="ProductLink" Type="Hyperlink" X="18" Y="225" Width="215" Height="18" Text="&lt;a href=&quot;[ARPURLINFOABOUT]&quot;&gt;Visita il sito per assistenza e supporto&lt;/a&gt;" />
+        <Control Id="Status" Type="Text" X="18" Y="105" Width="414" Height="24" NoPrefix="yes" Text="{\VibeWareInstallerFont}Preparazione in corso…" Transparent="yes">
+          <Subscribe Event="ActionText" Attribute="Text" />
+        </Control>
+        <Control Id="Progress" Type="ProgressBar" X="18" Y="138" Width="414" Height="11" Text="Avanzamento installazione">
+          <Subscribe Event="SetProgress" Attribute="Progress" />
+        </Control>
+        <Control Id="Divider" Type="Line" X="0" Y="213" Width="450" Height="0" />
+        <Control Id="Cancel" Type="PushButton" X="362" Y="220" Width="73" Height="23" Default="yes" Cancel="yes" Text="Annulla">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
+      <Dialog Id="VibeWareInstalled" Width="450" Height="250" Title="Installazione di RAM TaskMan">
+        <Control Id="Banner" Type="Bitmap" X="0" Y="0" Width="450" Height="73" TabSkip="no" Text="TaskmanSetupBanner" />
+        <Control Id="Heading" Type="Text" X="78" Y="17" Width="270" Height="28" NoPrefix="yes" Text="{\VibeWareInstallerHeading}Operazione completata" Transparent="yes" />
+        <Control Id="Details" Type="Text" X="78" Y="47" Width="270" Height="18" NoPrefix="yes" Text="Versione [ProductVersion] · Installazione per utente" Transparent="yes" />
+        <Control Id="Launch" Type="CheckBox" X="18" Y="151" Width="310" Height="21" Property="VIBEWARE_START_ON_FINISH" CheckBoxValue="1" Text="Avvia RAM TaskMan" />
+        <Control Id="Divider" Type="Line" X="0" Y="185" Width="450" Height="0" />
+        <Control Id="Finish" Type="PushButton" X="362" Y="220" Width="73" Height="23" Default="yes" Text="Fine">
+          <Publish Event="DoAction" Value="VibeWareStartApplication" Order="1" Condition="VIBEWARE_START_ON_FINISH = &quot;1&quot; AND UILevel = 5 AND NOT Installed AND NOT (REMOVE = &quot;ALL&quot;)" />
+          <Publish Event="EndDialog" Value="Return" Order="2" />
+        </Control>
+        <Control Id="Result" Type="Text" X="18" Y="103" Width="414" Height="31" Text="RAM TaskMan è stato installato con successo." Transparent="yes" />
+        <Control Id="SupportWebsite" Type="Hyperlink" X="18" Y="225" Width="265" Height="18" Text="&lt;a href=&quot;[ARPURLINFOABOUT]&quot;&gt;Visita il sito per assistenza e supporto&lt;/a&gt;" />
+      </Dialog>
+      <InstallUISequence>
+        <Show Dialog="VibeWareInstalled" OnExit="success" Condition="UILevel = 5 AND NOT Installed AND NOT (REMOVE = &quot;ALL&quot;)" />
+        <Show Dialog="VibeWareMaintenance" Before="VibeWareProgress" Condition="UILevel = 5 AND Installed AND NOT REMOVE AND NOT REINSTALL AND NOT RESUME AND NOT Preselected AND NOT PATCH" />
+        <Show Dialog="VibeWareProgress" Before="ExecuteAction" Condition="UILevel = 5" />
+        <Show Dialog="VibeWareCancelled" OnExit="cancel" Condition="UILevel = 5" />
+        <Show Dialog="VibeWareFailed" OnExit="error" Condition="UILevel = 5" />
+      </InstallUISequence>
+      <Dialog Id="VibeWareConfirmRepair" Width="450" Height="250" Title="Installazione di RAM TaskMan">
+        <Control Id="Banner" Type="Bitmap" X="0" Y="0" Width="450" Height="73" TabSkip="no" Text="TaskmanSetupBanner" />
+        <Control Id="Cancel" Type="PushButton" X="362" Y="220" Width="73" Height="23" Default="yes" Cancel="yes" Text="Annulla">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+        <Control Id="Heading" Type="Text" X="78" Y="17" Width="270" Height="28" Text="{\VibeWareInstallerHeading}Gestisci RAM TaskMan" Transparent="yes" />
+        <Control Id="Details" Type="Text" X="78" Y="47" Width="270" Height="18" Text="Versione [ProductVersion] · Installazione per utente" Transparent="yes" />
+        <Control Id="Question" Type="Text" X="20" Y="104" Width="410" Height="26" Text="{\SetupSection}Vuoi riparare RAM TaskMan?" Transparent="yes" />
+        <Control Id="Explanation" Type="Text" X="20" Y="132" Width="410" Height="38" Text="Ripristina i file mancanti o danneggiati." Transparent="yes" />
+        <Control Id="Back" Type="PushButton" X="18" Y="220" Width="73" Height="23" Text="Indietro">
+          <Publish Event="NewDialog" Value="VibeWareMaintenance" />
+        </Control>
+        <Control Id="Repair" Type="PushButton" X="281" Y="220" Width="73" Height="23" Text="Ripara">
+          <Publish Event="EndDialog" Value="Return" Condition="OutOfDiskSpace &lt;&gt; 1" Order="3" />
+          <Publish Event="SpawnDialog" Value="OutOfRbDiskDlg" Condition="OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 0 AND (PROMPTROLLBACKCOST=&quot;P&quot; OR NOT PROMPTROLLBACKCOST)" Order="4" />
+          <Publish Event="EndDialog" Value="Return" Condition="OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 0 AND PROMPTROLLBACKCOST=&quot;D&quot;" Order="5" />
+          <Publish Event="EnableRollback" Value="False" Condition="OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 0 AND PROMPTROLLBACKCOST=&quot;D&quot;" Order="6" />
+          <Publish Event="SpawnDialog" Value="OutOfDiskDlg" Condition="(OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 1) OR (OutOfDiskSpace = 1 AND PROMPTROLLBACKCOST=&quot;F&quot;)" Order="7" />
+          <Publish Event="ReinstallMode" Value="ecmus" Condition="OutOfDiskSpace &lt;&gt; 1" Order="1" />
+          <Publish Event="Reinstall" Value="All" Condition="OutOfDiskSpace &lt;&gt; 1" Order="2" />
+        </Control>
+      </Dialog>
+      <Dialog Id="VibeWareConfirmRemove" Width="450" Height="250" Title="Installazione di RAM TaskMan">
+        <Control Id="Banner" Type="Bitmap" X="0" Y="0" Width="450" Height="73" TabSkip="no" Text="TaskmanSetupBanner" />
+        <Control Id="Cancel" Type="PushButton" X="362" Y="220" Width="73" Height="23" Default="yes" Cancel="yes" Text="Annulla">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+        <Control Id="Heading" Type="Text" X="78" Y="17" Width="270" Height="28" Text="{\VibeWareInstallerHeading}Gestisci RAM TaskMan" Transparent="yes" />
+        <Control Id="Details" Type="Text" X="78" Y="47" Width="270" Height="18" Text="Versione [ProductVersion] · Installazione per utente" Transparent="yes" />
+        <Control Id="Question" Type="Text" X="20" Y="104" Width="410" Height="26" Text="{\SetupSection}Vuoi disinstallare RAM TaskMan?" Transparent="yes" />
+        <Control Id="Explanation" Type="Text" X="20" Y="132" Width="410" Height="38" Text="Rimuove il programma da questo PC." Transparent="yes" />
+        <Control Id="Back" Type="PushButton" X="18" Y="220" Width="73" Height="23" Text="Indietro">
+          <Publish Event="NewDialog" Value="VibeWareMaintenance" />
+        </Control>
+        <Control Id="Remove" Type="PushButton" X="281" Y="220" Width="73" Height="23" Text="Disinstalla">
+          <Publish Event="EndDialog" Value="Return" Condition="OutOfDiskSpace &lt;&gt; 1" Order="3" />
+          <Publish Event="SpawnDialog" Value="OutOfRbDiskDlg" Condition="OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 0 AND (PROMPTROLLBACKCOST=&quot;P&quot; OR NOT PROMPTROLLBACKCOST)" Order="4" />
+          <Publish Event="EndDialog" Value="Return" Condition="OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 0 AND PROMPTROLLBACKCOST=&quot;D&quot;" Order="5" />
+          <Publish Event="EnableRollback" Value="False" Condition="OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 0 AND PROMPTROLLBACKCOST=&quot;D&quot;" Order="6" />
+          <Publish Event="SpawnDialog" Value="OutOfDiskDlg" Condition="(OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 1) OR (OutOfDiskSpace = 1 AND PROMPTROLLBACKCOST=&quot;F&quot;)" Order="7" />
+          <Publish Event="Remove" Value="All" Condition="OutOfDiskSpace &lt;&gt; 1" Order="1" />
+        </Control>
+      </Dialog>
+      <Dialog Id="VibeWareCancelled" Width="450" Height="250" Title="Installazione di RAM TaskMan">
+        <Control Id="Banner" Type="Bitmap" X="0" Y="0" Width="450" Height="73" TabSkip="no" Text="TaskmanSetupBanner" />
+        <Control Id="Heading" Type="Text" X="78" Y="17" Width="270" Height="28" Transparent="yes" Text="{\VibeWareInstallerHeading}Operazione annullata" />
+        <Control Id="Details" Type="Text" X="78" Y="47" Width="270" Height="18" Transparent="yes" Text="Versione [ProductVersion] · Installazione per utente" />
+        <Control Id="Explanation" Type="Text" X="18" Y="110" Width="414" Height="37" Text="Puoi riaprire il programma di installazione quando vuoi." Transparent="yes" />
+        <Control Id="ProductLink" Type="Hyperlink" X="18" Y="225" Width="215" Height="18" Text="&lt;a href=&quot;[ARPURLINFOABOUT]&quot;&gt;Visita la pagina ufficiale di RAM TaskMan&lt;/a&gt;" />
+        <Control Id="Close" Type="PushButton" X="362" Y="220" Width="73" Height="23" Text="Chiudi" Default="yes" Cancel="yes">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+      </Dialog>
+      <Dialog Id="VibeWareFailed" Width="450" Height="250" Title="Installazione di RAM TaskMan">
+        <Control Id="Banner" Type="Bitmap" X="0" Y="0" Width="450" Height="73" TabSkip="no" Text="TaskmanSetupBanner" />
+        <Control Id="Heading" Type="Text" X="78" Y="17" Width="270" Height="28" Transparent="yes" Text="{\VibeWareInstallerHeading}Operazione non riuscita" />
+        <Control Id="Details" Type="Text" X="78" Y="47" Width="270" Height="18" Transparent="yes" Text="Versione [ProductVersion] · Installazione per utente" />
+        <Control Id="Explanation" Type="Text" X="18" Y="110" Width="414" Height="37" Text="Chiudi il programma e riprova. Se il problema continua, chiedi assistenza." Transparent="yes" />
+        <Control Id="ProductLink" Type="Hyperlink" X="18" Y="225" Width="215" Height="18" Text="&lt;a href=&quot;[ARPURLINFOABOUT]&quot;&gt;Visita la pagina ufficiale di RAM TaskMan&lt;/a&gt;" />
+        <Control Id="Close" Type="PushButton" X="362" Y="220" Width="73" Height="23" Text="Chiudi" Default="yes" Cancel="yes">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+      </Dialog>
+      <TextStyle Id="SetupSection" FaceName="Segoe UI" Size="13" Bold="yes" />
+      <TextStyle Id="SetupNotice" FaceName="Segoe UI" Size="11" Bold="yes" />
+    </UI>
+    <UIRef Id="WixUI_Common" />
+    <UIRef Id="WixUI_ErrorProgressText" />
+  </Fragment>
+</Wix>
