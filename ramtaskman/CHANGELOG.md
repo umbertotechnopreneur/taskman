@@ -3,6 +3,11 @@
 > Development and verification: Linux and Windows. macOS is experimental,
 > untested and unvalidated by the project because we have no Mac available.
 
+## 0.1.6
+
+- Refresh both Windows MSI installers with new progress and maintenance screens.
+- Add an option to start RAM TaskMan when an interactive installation finishes.
+
 ## 0.1.5
 
 - Sign the Windows portable executable and both MSI installers with Certum.
