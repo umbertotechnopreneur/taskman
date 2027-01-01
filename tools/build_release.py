@@ -20,7 +20,7 @@ from package_debian import package_deb
 
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.1.5'
+VERSION = '0.1.6'
 
 
 @contextmanager
@@ -128,12 +128,15 @@ def build() -> None:
             if args.release_certificate:
                 ram_builder.sign_release_file(bundle / 'ramtaskman.exe', args.release_certificate, verify_only=True)
             installer = work / f'taskman-{VERSION}-windows-x64.msi'
+            banner = ram_builder.build_msi_banner(work)
             subprocess.run([
                 args.wix, 'build', '-ext', str(extension), '-arch', 'x64',
                 '-d', f'Version={VERSION}', '-d', f'RamBundleDir={bundle}',
                 '-d', f'IconFile={project / "assets/ramtaskman.ico"}',
+                '-d', f'SetupBanner={banner}',
                 '-pdb', str(work / 'taskman.wixpdb'), '-o', str(installer),
                 str(ROOT / 'packaging/windows.wxs'),
+                str(ROOT / 'packaging/TaskmanInstallerUI.wxs'),
             ], cwd=ROOT, env=env, check=True, timeout=600)
             ram_builder.sign_release_file(installer, args.release_certificate)
         else:

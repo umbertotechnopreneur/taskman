@@ -159,6 +159,15 @@ def build_payload(work: Path, system: str) -> Path:
     return bundle
 
 
+def build_msi_banner(work: Path) -> Path:
+    banner = (work / 'TaskmanSetup.bmp').resolve()
+    script = ROOT.parent / 'packaging/New-VibeWareMsiBanner.ps1'
+    run(['pwsh', '-NoProfile', '-NonInteractive', '-File', script,
+         '-IconPath', ROOT / 'assets/ramtaskman.ico', '-OutputPath', banner,
+         '-ProductName', 'RAM TaskMan'], cwd=ROOT)
+    return banner
+
+
 def build_packages(bundle: Path, work: Path, output: Path, version: str, system: str,
                    args: argparse.Namespace, sign_file: Callable[[Path], None] | None) -> None:
     executable = bundle / ('ramtaskman.exe' if system == 'windows' else 'ramtaskman')
@@ -188,11 +197,14 @@ def build_packages(bundle: Path, work: Path, output: Path, version: str, system:
         ui_extension = args.wix_ui_extension
         if ui_extension is None:
             ui_extension = 'WixToolset.UI.wixext/5.0.2'
+        banner = build_msi_banner(work)
         run(['wix', 'build', '-ext', ui_extension, '-arch', 'x64', '-d', f'Version={version}',
              '-d', f'BundleDir={bundle.resolve()}',
              '-d', f'IconFile={(ROOT / "assets/ramtaskman.ico").resolve()}',
+             '-d', f'SetupBanner={banner}',
              '-pdb', work / msi.with_suffix('.wixpdb').name, '-o', msi,
-             ROOT / 'packaging/windows.wxs'], cwd=ROOT)
+             ROOT / 'packaging/windows.wxs',
+             ROOT.parent / 'packaging/TaskmanInstallerUI.wxs'], cwd=ROOT)
         sign_file(msi)
         built.append(msi)
     if args.deb:
